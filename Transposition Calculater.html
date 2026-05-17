@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power Transposition Calculator — Optometry</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #1a1a2e;
+      --ink2: #3a3a5c;
+      --muted: #7a7a9a;
+      --line: rgba(100,100,160,0.15);
+      --accent: #4f7cff;
+      --accent2: #00c9a7;
+      --surface: #f4f4fb;
+      --card: #ffffff;
+      --mono: 'DM Mono', monospace;
+      --sans: 'Sora', sans-serif;
+    }
+
+    body {
+      background: var(--surface);
+      font-family: var(--sans);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 700px;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 44px; height: 44px;
+      background: var(--accent);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-icon svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 1.8; }
+    .brand-name { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .version-tag {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 3px 10px;
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 5px;
+      margin-bottom: 1.4rem;
+    }
+    .tab {
+      flex: 1;
+      padding: 9px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: var(--sans);
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+    .tab.active { background: var(--accent); color: #fff; }
+    .tab:hover:not(.active) { background: var(--surface); color: var(--ink); }
+
+    .mode-note {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      font-family: var(--mono);
+      margin-bottom: 1.2rem;
+      padding: 6px;
+      background: var(--card);
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+
+    /* ── EYES GRID ── */
+    .eyes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 520px) {
+      .eyes-grid { grid-template-columns: 1fr; }
+    }
+
+    .eye-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.1rem 1rem;
+    }
+    .eye-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .eye-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .re .eye-dot { background: var(--accent); }
+    .le .eye-dot { background: var(--accent2); }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--muted);
+      font-family: var(--mono);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .field input {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 8px 9px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      -webkit-appearance: none;
+    }
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79,124,255,0.12);
+    }
+    .field input::placeholder { color: #bbbbd0; font-weight: 400; font-size: 12px; }
+
+    /* ── BUTTONS ── */
+    .btn-row { display: flex; gap: 10px; margin: 1.2rem 0; }
+    .btn-primary {
+      flex: 1;
+      padding: 13px;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      letter-spacing: 0.01em;
+    }
+    .btn-primary:hover { opacity: 0.88; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-clear {
+      padding: 13px 20px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-clear:hover { border-color: var(--muted); color: var(--ink); }
+
+    /* ── ERROR ── */
+    .error-msg {
+      background: rgba(192,57,43,0.07);
+      border: 1px solid rgba(192,57,43,0.2);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 12px;
+      color: #c0392b;
+      margin-bottom: 10px;
+      display: none;
+      font-family: var(--sans);
+    }
+
+    /* ── RESULT CARDS ── */
+    .result-block {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.1rem 1.1rem;
+      margin-bottom: 12px;
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .result-block.show { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .result-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .result-eye-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-family: var(--mono);
+    }
+    .re-tag { background: rgba(79,124,255,0.1); color: var(--accent); }
+    .le-tag { background: rgba(0,201,167,0.12); color: #00a880; }
+
+    .rx-display { display: flex; gap: 7px; align-items: flex-end; flex-wrap: wrap; }
+    .rx-chip {
+      flex: 1;
+      min-width: 70px;
+      background: var(--surface);
+      border-radius: 9px;
+      padding: 9px 10px;
+      text-align: center;
+    }
+    .rx-chip-label {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-family: var(--mono);
+    }
+    .rx-chip-val {
+      font-size: 18px;
+      font-weight: 500;
+      font-family: var(--mono);
+      color: var(--ink);
+    }
+    .rx-chip-val.pos { color: #1a7a4a; }
+    .rx-chip-val.neg { color: #c0392b; }
+
+    .arrow-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 0;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: var(--mono);
+    }
+    .arrow-row svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .note-box {
+      background: rgba(79,124,255,0.06);
+      border: 1px solid rgba(79,124,255,0.15);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 11px;
+      color: var(--ink2);
+      line-height: 1.6;
+      margin-top: 10px;
+    }
+
+    .divider { border: none; border-top: 1px dashed var(--line); margin: 10px 0; }
+
+    .sub-form-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      font-family: var(--mono);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+
+    /* ── QUICK REF ── */
+    .quick-ref {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.1rem;
+      margin-top: 1.2rem;
+    }
+    .qr-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .qr-steps { display: flex; flex-direction: column; gap: 9px; }
+    .qr-step {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      font-size: 13px;
+      color: var(--ink2);
+      line-height: 1.5;
+    }
+    .qr-num {
+      min-width: 22px; height: 22px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      margin-top: 2.5rem;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0"/><path d="M12 5v2M12 17v2M5 12h2M17 12h2"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">Power Transposition</div>
+          <div class="brand-sub">Optometry clinical calculator</div>
+        </div>
+      </div>
+      <div class="version-tag">v1.0</div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" onclick="setMode('minus')" id="tab-minus">→ Minus cylinder</button>
+      <button class="tab" onclick="setMode('plus')" id="tab-plus">→ Plus cylinder</button>
+      <button class="tab" onclick="setMode('both')" id="tab-both">Show both forms</button>
+    </div>
+
+    <div class="mode-note" id="mode-note">Input is in plus cylinder form → converting to minus cylinder</div>
+
+    <!-- ERRORS -->
+    <div id="error-re" class="error-msg"></div>
+    <div id="error-le" class="error-msg"></div>
+
+    <!-- INPUT GRID -->
+    <div class="eyes-grid">
+      <div class="eye-card re">
+        <div class="eye-label"><span class="eye-dot"></span> Right eye (OD)</div>
+        <div class="field-row">
+          <div class="field">
+            <label for="re-sph">SPH</label>
+            <input type="number" id="re-sph" placeholder="+2.25" step="0.25" />
+          </div>
+          <div class="field">
+            <label for="re-cyl">CYL</label>
+            <input type="number" id="re-cyl" placeholder="-1.50" step="0.25" />
+          </div>
+          <div class="field">
+            <label for="re-axis">AXIS °</label>
+            <input type="number" id="re-axis" placeholder="1–180" min="1" max="180" step="1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="eye-card le">
+        <div class="eye-label"><span class="eye-dot"></span> Left eye (OS)</div>
+        <div class="field-row">
+          <div class="field">
+            <label for="le-sph">SPH</label>
+            <input type="number" id="le-sph" placeholder="-1.00" step="0.25" />
+          </div>
+          <div class="field">
+            <label for="le-cyl">CYL</label>
+            <input type="number" id="le-cyl" placeholder="+0.75" step="0.25" />
+          </div>
+          <div class="field">
+            <label for="le-axis">AXIS °</label>
+            <input type="number" id="le-axis" placeholder="1–180" min="1" max="180" step="1" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BUTTONS -->
+    <div class="btn-row">
+      <button class="btn-primary" onclick="calculate()">Transpose prescription</button>
+      <button class="btn-clear" onclick="clearAll()">Clear</button>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="result-re" class="result-block">
+      <div class="result-header">
+        <span class="result-title">Right eye (OD)</span>
+        <span class="result-eye-tag re-tag">OD</span>
+      </div>
+      <div id="re-original-row" class="rx-display"></div>
+      <div class="arrow-row">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        <span id="re-arrow-label">transposed</span>
+      </div>
+      <div id="re-result-row" class="rx-display"></div>
+      <div id="re-note" class="note-box" style="display:none"></div>
+    </div>
+
+    <div id="result-le" class="result-block">
+      <div class="result-header">
+        <span class="result-title">Left eye (OS)</span>
+        <span class="result-eye-tag le-tag">OS</span>
+      </div>
+      <div id="le-original-row" class="rx-display"></div>
+      <div class="arrow-row">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        <span id="le-arrow-label">transposed</span>
+      </div>
+      <div id="le-result-row" class="rx-display"></div>
+      <div id="le-note" class="note-box" style="display:none"></div>
+    </div>
+
+    <!-- QUICK REF -->
+    <div class="quick-ref">
+      <div class="qr-title">Transposition rules (quick reference)</div>
+      <div class="qr-steps">
+        <div class="qr-step">
+          <div class="qr-num">1</div>
+          <span>New sphere = algebraic sum of original sphere + original cylinder</span>
+        </div>
+        <div class="qr-step">
+          <div class="qr-num">2</div>
+          <span>New cylinder = original cylinder with sign reversed</span>
+        </div>
+        <div class="qr-step">
+          <div class="qr-num">3</div>
+          <span>New axis = original axis ± 90° (kept within 1–180°)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      For clinical use in optometry practice &nbsp;·&nbsp; Always verify with physical trial lenses<br>
+      Spherical equivalent = Sphere + (Cylinder ÷ 2)
+    </div>
+
+  </div>
+
+  <script>
+    let currentMode = 'minus';
+
+    function setMode(m) {
+      currentMode = m;
+      ['minus', 'plus', 'both'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('active', t === m);
+      });
+      const notes = {
+        minus: 'Input is in plus cylinder form → converting to minus cylinder',
+        plus:  'Input is in minus cylinder form → converting to plus cylinder',
+        both:  'Enter any form — both minus and plus cylinder results will be shown'
+      };
+      document.getElementById('mode-note').textContent = notes[m];
+      clearResults();
+    }
+
+    function fmtNum(n) {
+      const v = parseFloat(n.toFixed(2));
+      return (v >= 0 ? '+' : '') + v.toFixed(2);
+    }
+
+    function axisNorm(a) {
+      a = Math.round(a);
+      while (a > 180) a -= 180;
+      while (a < 1)   a += 180;
+      return a;
+    }
+
+    function transpose(sph, cyl, axis) {
+      return { sph: sph + cyl, cyl: -cyl, axis: axisNorm(axis + 90) };
+    }
+
+    function chip(label, val, isAxis) {
+      const cls = isAxis ? '' : (val > 0.001 ? 'pos' : val < -0.001 ? 'neg' : '');
+      const display = isAxis ? val + '°' : fmtNum(val);
+      return `<div class="rx-chip">
+        <div class="rx-chip-label">${label}</div>
+        <div class="rx-chip-val ${cls}">${display}</div>
+      </div>`;
+    }
+
+    function makeChips(sph, cyl, axis) {
+      return chip('Sphere', sph) + chip('Cylinder', cyl) + chip('Axis', axis, true);
+    }
+
+    function makeBothSection(origSph, origCyl, origAxis) {
+      let minus, plus;
+      if (origCyl > 0.001) {
+        minus = transpose(origSph, origCyl, origAxis);
+        plus  = { sph: origSph, cyl: origCyl, axis: origAxis };
+      } else if (origCyl < -0.001) {
+        plus  = transpose(origSph, origCyl, origAxis);
+        minus = { sph: origSph, cyl: origCyl, axis: origAxis };
+      } else {
+        minus = plus = { sph: origSph, cyl: origCyl, axis: origAxis };
+      }
+      return `<div class="sub-form-label">Minus cylinder form</div>
+        <div class="rx-display">${makeChips(minus.sph, minus.cyl, minus.axis)}</div>
+        <hr class="divider">
+        <div class="sub-form-label">Plus cylinder form</div>
+        <div class="rx-display">${makeChips(plus.sph, plus.cyl, plus.axis)}</div>`;
+    }
+
+    function validate(sph, cyl, axis, eye) {
+      const el = document.getElementById('error-' + eye);
+      if (isNaN(sph) || isNaN(cyl) || isNaN(axis)) {
+        el.textContent = (eye === 're' ? 'Right eye (OD)' : 'Left eye (OS)') + ': Please fill in all three fields (SPH, CYL, AXIS).';
+        el.style.display = 'block'; return false;
+      }
+      if (axis < 1 || axis > 180) {
+        el.textContent = (eye === 're' ? 'Right eye (OD)' : 'Left eye (OS)') + ': Axis must be between 1° and 180°.';
+        el.style.display = 'block'; return false;
+      }
+      el.style.display = 'none'; return true;
+    }
+
+    function processEye(eye) {
+      const sph  = parseFloat(document.getElementById(eye + '-sph').value);
+      const cyl  = parseFloat(document.getElementById(eye + '-cyl').value);
+      const axis = parseInt(document.getElementById(eye + '-axis').value);
+      if (!validate(sph, cyl, axis, eye)) return;
+
+      const resultBlock = document.getElementById('result-' + eye);
+      const origRow     = document.getElementById(eye + '-original-row');
+      const resRow      = document.getElementById(eye + '-result-row');
+      const noteEl      = document.getElementById(eye + '-note');
+      const arrowLabel  = document.getElementById(eye + '-arrow-label');
+
+      resultBlock.classList.add('show');
+      origRow.innerHTML = makeChips(sph, cyl, axis);
+
+      if (currentMode === 'both') {
+        arrowLabel.textContent = 'both forms';
+        resRow.innerHTML = makeBothSection(sph, cyl, axis);
+      } else {
+        const t = transpose(sph, cyl, axis);
+        arrowLabel.textContent = 'transposed to ' + currentMode + ' cylinder';
+        resRow.innerHTML = makeChips(t.sph, t.cyl, t.axis);
+      }
+
+      const seq = sph + cyl / 2;
+      const isSpherical = Math.abs(cyl) < 0.001;
+      noteEl.innerHTML = `<strong>Spherical equivalent:</strong> ${fmtNum(seq)} DS &nbsp;|&nbsp; ${isSpherical ? 'No cylinder present — prescription is already spherical' : 'Cylinder present, transposition applied'}`;
+      noteEl.style.display = 'block';
+    }
+
+    function calculate() {
+      const reHasInput = document.getElementById('re-sph').value !== '' || document.getElementById('re-cyl').value !== '';
+      const leHasInput = document.getElementById('le-sph').value !== '' || document.getElementById('le-cyl').value !== '';
+      if (reHasInput) processEye('re');
+      if (leHasInput) processEye('le');
+      if (!reHasInput && !leHasInput) {
+        ['re', 'le'].forEach(e => {
+          const el = document.getElementById('error-' + e);
+          el.textContent = 'Please enter at least one eye\'s prescription.';
+          el.style.display = 'block';
+        });
+      }
+    }
+
+    function clearResults() {
+      ['re', 'le'].forEach(e => {
+        document.getElementById('result-' + e).classList.remove('show');
+        document.getElementById('error-' + e).style.display = 'none';
+      });
+    }
+
+    function clearAll() {
+      ['re-sph', 're-cyl', 're-axis', 'le-sph', 'le-cyl', 'le-axis'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      clearResults();
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+  </script>
+</body>
+</html>

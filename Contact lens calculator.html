@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact Lens Power Converter — Optometry</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #1a1a2e;
+      --ink2: #3a3a5c;
+      --muted: #7a7a9a;
+      --hint: #b0b0cc;
+      --line: rgba(100,100,160,0.15);
+      --line2: rgba(100,100,160,0.28);
+      --surface: #f4f4fb;
+      --card: #ffffff;
+      --teal: #0F6E56;
+      --teal-bg: #E1F5EE;
+      --teal-mid: #1D9E75;
+      --teal-border: rgba(29,158,117,0.25);
+      --blue: #185FA5;
+      --blue-bg: #E6F1FB;
+      --amber: #854F0B;
+      --amber-bg: #FAEEDA;
+      --amber-border: rgba(133,79,11,0.2);
+      --red-text: #A32D2D;
+      --red-bg: rgba(226,75,74,0.07);
+      --red-border: rgba(226,75,74,0.25);
+      --sans: 'Sora', sans-serif;
+      --mono: 'DM Mono', monospace;
+    }
+
+    body {
+      background: var(--surface);
+      font-family: var(--sans);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .wrap { width: 100%; max-width: 720px; }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-icon {
+      width: 46px; height: 46px;
+      background: var(--teal-mid);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-icon svg { width: 26px; height: 26px; stroke: #fff; fill: none; stroke-width: 1.8; }
+    .brand-name { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+    .brand-sub  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .version-tag {
+      font-size: 11px; font-family: var(--mono);
+      color: var(--muted); background: var(--card);
+      border: 1px solid var(--line); border-radius: 20px;
+      padding: 3px 10px;
+    }
+
+    /* ── SECTION LABEL ── */
+    .seg-label {
+      font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted); margin-bottom: 8px;
+      font-family: var(--mono);
+    }
+
+    /* ── CL TYPE BUTTONS ── */
+    .cl-type-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 6px;
+      margin-bottom: 1.2rem;
+    }
+    .type-btn {
+      padding: 10px 8px;
+      font-size: 13px; font-weight: 500;
+      border: none; border-radius: 8px;
+      background: transparent; color: var(--muted);
+      cursor: pointer; text-align: center;
+      transition: all .15s; font-family: var(--sans);
+    }
+    .type-btn.sel { background: var(--teal-mid); color: #fff; }
+    .type-btn:hover:not(.sel) { background: var(--surface); color: var(--ink); }
+
+    /* ── VERTEX SLIDER ── */
+    .vd-bar {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 10px; padding: 11px 14px;
+      margin-bottom: 1.2rem;
+    }
+    .vd-bar label { font-size: 13px; color: var(--muted); white-space: nowrap; font-weight: 500; }
+    .vd-bar input[type=range] {
+      flex: 1; height: 4px; accent-color: var(--teal-mid);
+      cursor: pointer;
+    }
+    .vd-val { font-size: 14px; font-weight: 500; font-family: var(--mono); color: var(--ink); min-width: 50px; text-align: right; }
+
+    /* ── EYES GRID ── */
+    .eyes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px; margin-bottom: 1rem;
+    }
+    @media (max-width: 540px) { .eyes-grid { grid-template-columns: 1fr; } }
+
+    .eye-card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 14px; padding: 1.1rem 1rem;
+    }
+    .eye-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 600;
+      padding: 3px 10px; border-radius: 20px; margin-bottom: 12px;
+    }
+    .re-badge { background: var(--blue-bg); color: var(--blue); }
+    .le-badge { background: var(--teal-bg); color: var(--teal); }
+
+    .frow  { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .frow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-size: 10px; font-weight: 600; color: var(--muted);
+      font-family: var(--mono); letter-spacing: .05em; text-transform: uppercase;
+    }
+    .field input, .field select {
+      font-family: var(--mono); font-size: 13px; font-weight: 500;
+      color: var(--ink); background: var(--surface);
+      border: 1px solid var(--line); border-radius: 7px;
+      padding: 8px 9px; width: 100%; outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      -webkit-appearance: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--teal-mid);
+      box-shadow: 0 0 0 3px rgba(29,158,117,.12);
+    }
+    .field input::placeholder { color: var(--hint); font-size: 11px; font-weight: 400; }
+
+    .toric-section, .multi-section { display: none; }
+
+    /* ── BUTTONS ── */
+    .btn-row { display: flex; gap: 10px; margin: 1.2rem 0; }
+    .btn-primary {
+      flex: 1; padding: 13px;
+      font-family: var(--sans); font-size: 14px; font-weight: 600;
+      background: var(--teal-mid); color: #fff;
+      border: none; border-radius: 10px; cursor: pointer;
+      transition: opacity .15s, transform .1s; letter-spacing: .01em;
+    }
+    .btn-primary:hover { opacity: .88; }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-clear {
+      padding: 13px 20px;
+      font-family: var(--sans); font-size: 13px; font-weight: 500;
+      color: var(--muted); background: var(--card);
+      border: 1px solid var(--line); border-radius: 10px;
+      cursor: pointer; transition: all .15s;
+    }
+    .btn-clear:hover { border-color: var(--muted); color: var(--ink); }
+
+    /* ── ERRORS ── */
+    .err {
+      background: var(--red-bg); border: 1px solid var(--red-border);
+      border-radius: 8px; padding: 9px 13px;
+      font-size: 12px; color: var(--red-text);
+      display: none; margin-bottom: 10px; font-family: var(--sans);
+    }
+
+    /* ── RESULT CARDS ── */
+    .result-section { display: none; }
+    .result-section.show { display: block; }
+
+    .res-card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 14px; padding: 1.2rem;
+      margin-bottom: 14px; display: none;
+      animation: fadeIn .2s ease;
+    }
+    .res-card.show { display: block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+
+    .res-hdr {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 14px;
+    }
+    .res-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: var(--mono); }
+
+    .chips { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 6px; }
+    .chip {
+      flex: 1; min-width: 68px;
+      background: var(--surface); border-radius: 9px;
+      padding: 9px 10px; text-align: center;
+    }
+    .chip-lbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-family: var(--mono); margin-bottom: 5px; }
+    .chip-val { font-size: 17px; font-weight: 500; font-family: var(--mono); color: var(--ink); }
+    .chip-val.pos { color: #27500A; }
+    .chip-val.neg { color: #A32D2D; }
+
+    .arrow-sep {
+      display: flex; align-items: center; justify-content: center;
+      gap: 6px; padding: 6px 0; color: var(--muted);
+      font-size: 11px; font-family: var(--mono);
+    }
+    .arrow-sep svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .note {
+      background: var(--teal-bg); border: 1px solid var(--teal-border);
+      border-radius: 8px; padding: 9px 11px;
+      font-size: 12px; color: var(--teal); line-height: 1.55;
+      margin-top: 10px; display: none;
+    }
+    .warn-note {
+      background: var(--amber-bg); border: 1px solid var(--amber-border);
+      border-radius: 8px; padding: 9px 11px;
+      font-size: 12px; color: var(--amber); line-height: 1.55;
+      margin-top: 8px; display: none;
+    }
+
+    .info-grid { display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .info-tile {
+      background: var(--surface); border-radius: 8px; padding: 10px 12px;
+    }
+    .info-tile-lbl { font-size: 10px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+    .info-tile-val { font-size: 14px; font-weight: 500; color: var(--ink); font-family: var(--mono); }
+
+    .extra-section { margin-top: 10px; }
+
+    /* ── REFERENCE BOX ── */
+    .ref-box {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 14px; padding: 1.2rem; margin-top: 1.2rem;
+    }
+    .ref-rows { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+    .ref-row { display: flex; gap: 11px; align-items: flex-start; }
+    .ref-num {
+      min-width: 22px; height: 22px;
+      background: var(--teal-mid); color: #fff;
+      border-radius: 50%; font-size: 10px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono); flex-shrink: 0; margin-top: 2px;
+    }
+    .ref-text { font-size: 13px; color: var(--ink2); line-height: 1.6; }
+
+    /* ── FOOTER ── */
+    .footer {
+      margin-top: 2.5rem; text-align: center;
+      font-size: 11px; color: var(--muted);
+      font-family: var(--mono); line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="6"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">CL Power Converter</div>
+        <div class="brand-sub">Spectacle Rx → Contact lens power</div>
+      </div>
+    </div>
+    <div class="version-tag">v1.0</div>
+  </div>
+
+  <!-- CL TYPE -->
+  <div class="seg-label">Contact lens type</div>
+  <div class="cl-type-row">
+    <button class="type-btn sel" onclick="setType('sphere')" id="btn-sphere">Spherical</button>
+    <button class="type-btn" onclick="setType('toric')" id="btn-toric">Toric</button>
+    <button class="type-btn" onclick="setType('multi')" id="btn-multi">Multifocal</button>
+  </div>
+
+  <!-- VERTEX DISTANCE -->
+  <div class="seg-label">Vertex distance</div>
+  <div class="vd-bar">
+    <label>VD</label>
+    <input type="range" min="8" max="16" value="12" step="0.5" id="vd-slider"
+      oninput="document.getElementById('vd-out').textContent=parseFloat(this.value).toFixed(1)+' mm'; liveCalc();" />
+    <span class="vd-val" id="vd-out">12.0 mm</span>
+  </div>
+
+  <!-- ERRORS -->
+  <div id="err-re" class="err"></div>
+  <div id="err-le" class="err"></div>
+
+  <!-- INPUT GRID -->
+  <div class="eyes-grid">
+    <div class="eye-card">
+      <div class="eye-badge re-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="6"/></svg>
+        Right eye (OD)
+      </div>
+      <div class="frow">
+        <div class="field"><label for="re-sph">SPH</label><input type="number" id="re-sph" placeholder="+2.25" step="0.25" oninput="liveCalc()" /></div>
+        <div class="field"><label for="re-cyl">CYL</label><input type="number" id="re-cyl" placeholder="-1.50" step="0.25" oninput="liveCalc()" /></div>
+        <div class="field"><label for="re-axis">AXIS °</label><input type="number" id="re-axis" placeholder="90" min="1" max="180" step="1" oninput="liveCalc()" /></div>
+      </div>
+      <div class="toric-section frow2" id="re-toric-extra">
+        <div class="field"><label for="re-bc">BC (mm)</label><input type="number" id="re-bc" placeholder="8.60" step="0.10" /></div>
+        <div class="field"><label for="re-dia">Dia (mm)</label><input type="number" id="re-dia" placeholder="14.20" step="0.10" /></div>
+      </div>
+      <div class="multi-section frow2" id="re-multi-extra">
+        <div class="field"><label for="re-add">Add power</label><input type="number" id="re-add" placeholder="+2.00" step="0.25" oninput="liveCalc()" /></div>
+        <div class="field"><label for="re-design">Design</label>
+          <select id="re-design">
+            <option value="center-near">Centre near</option>
+            <option value="center-dist">Centre distance</option>
+            <option value="aspheric">Aspheric</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="eye-card">
+      <div class="eye-badge le-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="6"/></svg>
+        Left eye (OS)
+      </div>
+      <div class="frow">
+        <div class="field"><label for="le-sph">SPH</label><input type="number" id="le-sph" placeholder="-3.50" step="0.25" oninput="liveCalc()" /></div>
+        <div class="field"><label for="le-cyl">CYL</label><input type="number" id="le-cyl" placeholder="-0.75" step="0.25" oninput="liveCalc()" /></div>
+        <div class="field"><label for="le-axis">AXIS °</label><input type="number" id="le-axis" placeholder="180" min="1" max="180" step="1" oninput="liveCalc()" /></div>
+      </div>
+      <div class="toric-section frow2" id="le-toric-extra">
+        <div class="field"><label for="le-bc">BC (mm)</label><input type="number" id="le-bc" placeholder="8.60" step="0.10" /></div>
+        <div class="field"><label for="le-dia">Dia (mm)</label><input type="number" id="le-dia" placeholder="14.20" step="0.10" /></div>
+      </div>
+      <div class="multi-section frow2" id="le-multi-extra">
+        <div class="field"><label for="le-add">Add power</label><input type="number" id="le-add" placeholder="+2.00" step="0.25" oninput="liveCalc()" /></div>
+        <div class="field"><label for="le-design">Design</label>
+          <select id="le-design">
+            <option value="center-near">Centre near</option>
+            <option value="center-dist">Centre distance</option>
+            <option value="aspheric">Aspheric</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUTTONS -->
+  <div class="btn-row">
+    <button class="btn-primary" onclick="calculate()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.08"/></svg>
+      Convert to CL power
+    </button>
+    <button class="btn-clear" onclick="clearAll()">Clear</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="result-section" id="results">
+    <div class="res-card" id="res-re">
+      <div class="res-hdr">
+        <span class="res-title">Right eye (OD) — CL prescription</span>
+        <span class="eye-badge re-badge" style="margin-bottom:0">OD</span>
+      </div>
+      <div class="seg-label">Spectacle Rx (input)</div>
+      <div class="chips" id="re-spec-chips"></div>
+      <div class="arrow-sep">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        <span id="re-arrow-txt">vertex compensated</span>
+      </div>
+      <div class="seg-label">Contact lens power</div>
+      <div class="chips" id="re-cl-chips"></div>
+      <div id="re-extra-section" class="extra-section"></div>
+      <div id="re-info-grid" class="info-grid"></div>
+      <div id="re-note" class="note"></div>
+      <div id="re-warn" class="warn-note"></div>
+    </div>
+
+    <div class="res-card" id="res-le">
+      <div class="res-hdr">
+        <span class="res-title">Left eye (OS) — CL prescription</span>
+        <span class="eye-badge le-badge" style="margin-bottom:0">OS</span>
+      </div>
+      <div class="seg-label">Spectacle Rx (input)</div>
+      <div class="chips" id="le-spec-chips"></div>
+      <div class="arrow-sep">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        <span id="le-arrow-txt">vertex compensated</span>
+      </div>
+      <div class="seg-label">Contact lens power</div>
+      <div class="chips" id="le-cl-chips"></div>
+      <div id="le-extra-section" class="extra-section"></div>
+      <div id="le-info-grid" class="info-grid"></div>
+      <div id="le-note" class="note"></div>
+      <div id="le-warn" class="warn-note"></div>
+    </div>
+  </div>
+
+  <!-- REFERENCE -->
+  <div class="ref-box">
+    <div class="seg-label">Clinical formula reference</div>
+    <div class="ref-rows">
+      <div class="ref-row">
+        <div class="ref-num">F</div>
+        <div class="ref-text">CL power = F<sub>spec</sub> ÷ (1 − d × F<sub>spec</sub>) &nbsp; where d = vertex distance in metres</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-num">▸</div>
+        <div class="ref-text">Vertex compensation is significant when |SPH| ≥ 4.00 D. Below ±4.00 D the difference is clinically negligible.</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-num">▸</div>
+        <div class="ref-text">Toric CLs: compensate sphere; cylinder is dispensed as-is for powers &lt;2.00 D, compensate both for higher powers.</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-num">▸</div>
+        <div class="ref-text">Multifocal: distance CL power is vertex-compensated; near addition is typically reduced by 0.25 D due to reduced vertex effect at near.</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-num">▸</div>
+        <div class="ref-text">All powers rounded to nearest 0.25 D (standard CL manufacturing step).</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    For clinical use in optometry practice &nbsp;·&nbsp; Always verify with over-refraction<br>
+    Spherical equivalent = Sphere + (Cylinder ÷ 2)
+  </div>
+
+</div>
+
+<script>
+  let clType = 'sphere';
+
+  function setType(t) {
+    clType = t;
+    ['sphere', 'toric', 'multi'].forEach(x => {
+      document.getElementById('btn-' + x).classList.toggle('sel', x === t);
+    });
+    document.querySelectorAll('.toric-section').forEach(el => el.style.display = t === 'toric' ? 'grid' : 'none');
+    document.querySelectorAll('.multi-section').forEach(el => el.style.display = t === 'multi' ? 'grid' : 'none');
+    liveCalc();
+  }
+
+  function fmt(n) {
+    const v = parseFloat(n.toFixed(2));
+    return (v >= 0 ? '+' : '') + v.toFixed(2);
+  }
+
+  function roundQ(n) { return Math.round(n * 4) / 4; }
+
+  function vertexComp(F, d) {
+    if (Math.abs(F) < 0.001) return 0;
+    return F / (1 - (d / 1000) * F);
+  }
+
+  function chip(label, val, isAxis) {
+    const cls = isAxis ? '' : (val > 0.001 ? 'pos' : val < -0.001 ? 'neg' : '');
+    const disp = isAxis ? val + '°' : fmt(val);
+    return `<div class="chip"><div class="chip-lbl">${label}</div><div class="chip-val ${cls}">${disp}</div></div>`;
+  }
+
+  function processEye(eye) {
+    const sph  = parseFloat(document.getElementById(eye + '-sph').value);
+    const cyl  = parseFloat(document.getElementById(eye + '-cyl').value) || 0;
+    const axis = parseInt(document.getElementById(eye + '-axis').value) || 0;
+    const vd   = parseFloat(document.getElementById('vd-slider').value);
+    const errEl = document.getElementById('err-' + eye);
+
+    if (isNaN(sph)) {
+      errEl.textContent = (eye === 're' ? 'Right eye (OD)' : 'Left eye (OS)') + ': Enter sphere power to continue.';
+      errEl.style.display = 'block'; return null;
+    }
+    if (cyl !== 0 && (axis < 1 || axis > 180)) {
+      errEl.textContent = (eye === 're' ? 'Right eye (OD)' : 'Left eye (OS)') + ': Axis must be between 1° and 180° when cylinder is present.';
+      errEl.style.display = 'block'; return null;
+    }
+    errEl.style.display = 'none';
+
+    const clSph = roundQ(vertexComp(sph, vd));
+    const clCyl = (clType === 'toric' && Math.abs(cyl) >= 2.0)
+      ? roundQ(vertexComp(cyl, vd))
+      : (cyl !== 0 ? roundQ(cyl) : 0);
+
+    const diff    = Math.abs(clSph - sph);
+    const needsVD = Math.abs(sph) >= 4.0;
+    const se      = sph + cyl / 2;
+
+    const specChips = chip('Sphere', sph) + (cyl !== 0 ? chip('Cylinder', cyl) + chip('Axis', axis, true) : '');
+    let clChips = chip('CL sphere', clSph);
+    if (clType === 'toric' && cyl !== 0) clChips += chip('CL cylinder', clCyl) + chip('Axis', axis, true);
+
+    let extraHTML = '';
+    if (clType === 'multi') {
+      const addRaw = parseFloat(document.getElementById(eye + '-add').value) || 0;
+      const clAdd  = addRaw > 0 ? roundQ(addRaw - 0.25) : 0;
+      const design = document.getElementById(eye + '-design').value;
+      const dLabel = { 'center-near': 'Centre near', 'center-dist': 'Centre distance', 'aspheric': 'Aspheric' }[design];
+      if (addRaw > 0) {
+        extraHTML = `<div style="margin-top:10px"><div class="seg-label">Near addition</div>
+          <div class="chips">
+            ${chip('Spec add', addRaw)}
+            ${chip('CL add', clAdd)}
+            <div class="chip"><div class="chip-lbl">Design</div><div class="chip-val" style="font-size:12px">${dLabel}</div></div>
+          </div></div>`;
+      }
+    }
+
+    const infoHTML = needsVD
+      ? `<div class="info-tile"><div class="info-tile-lbl">VD correction</div><div class="info-tile-val">${fmt(clSph - sph)} D change</div></div>
+         <div class="info-tile"><div class="info-tile-lbl">Vertex used</div><div class="info-tile-val">${vd.toFixed(1)} mm</div></div>`
+      : '';
+
+    const noteHTML = needsVD
+      ? `Vertex distance compensation applied (${vd.toFixed(1)} mm). Spectacle Rx ${fmt(sph)} D → CL power ${fmt(clSph)} D (Δ ${fmt(clSph - sph)} D). Spherical equivalent: ${fmt(se)} D.`
+      : `|SPH| < 4.00 D — vertex compensation effect is clinically negligible (${diff.toFixed(3)} D). CL power rounded to nearest 0.25 D. Spherical equivalent: ${fmt(se)} D.`;
+
+    const warnHTML = (clType === 'toric' && Math.abs(cyl) > 0 && Math.abs(cyl) < 0.75)
+      ? 'Cylinder < 0.75 D: most toric CL ranges start at −0.75 D. Consider prescribing spherical equivalent for this eye.'
+      : '';
+
+    return { specChips, clChips, extraHTML, infoHTML, noteHTML, warnHTML, needsVD };
+  }
+
+  function renderEye(eye, data) {
+    if (!data) return;
+    const card = document.getElementById('res-' + eye);
+    card.classList.add('show');
+    document.getElementById(eye + '-spec-chips').innerHTML = data.specChips;
+    document.getElementById(eye + '-cl-chips').innerHTML   = data.clChips;
+    document.getElementById(eye + '-extra-section').innerHTML = data.extraHTML;
+
+    const ig = document.getElementById(eye + '-info-grid');
+    if (data.infoHTML) { ig.innerHTML = data.infoHTML; ig.style.display = 'grid'; }
+    else ig.style.display = 'none';
+
+    const nEl = document.getElementById(eye + '-note');
+    nEl.textContent = data.noteHTML; nEl.style.display = 'block';
+
+    const wEl = document.getElementById(eye + '-warn');
+    if (data.warnHTML) { wEl.textContent = data.warnHTML; wEl.style.display = 'block'; }
+    else wEl.style.display = 'none';
+
+    document.getElementById(eye + '-arrow-txt').textContent =
+      data.needsVD ? 'vertex compensated' : 'no VD correction needed';
+  }
+
+  function calculate() {
+    const reEmpty = document.getElementById('re-sph').value === '';
+    const leEmpty = document.getElementById('le-sph').value === '';
+
+    if (reEmpty && leEmpty) {
+      ['re', 'le'].forEach(e => {
+        const el = document.getElementById('err-' + e);
+        el.textContent = 'Please enter at least one eye\'s prescription.';
+        el.style.display = 'block';
+      });
+      return;
+    }
+
+    document.getElementById('results').classList.add('show');
+    if (!reEmpty) renderEye('re', processEye('re'));
+    if (!leEmpty) renderEye('le', processEye('le'));
+  }
+
+  function liveCalc() {
+    const reHas = document.getElementById('re-sph').value !== '';
+    const leHas = document.getElementById('le-sph').value !== '';
+    if (reHas || leHas) calculate();
+  }
+
+  function clearAll() {
+    ['re-sph','re-cyl','re-axis','le-sph','le-cyl','le-axis',
+     're-bc','re-dia','le-bc','le-dia','re-add','le-add'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    ['re', 'le'].forEach(e => {
+      document.getElementById('res-' + e).classList.remove('show');
+      document.getElementById('err-' + e).style.display = 'none';
+    });
+    document.getElementById('results').classList.remove('show');
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+</script>
+</body>
+</html>

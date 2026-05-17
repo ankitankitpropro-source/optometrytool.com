@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add Power & Reading Distance Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1e2e;
+    --ink2: #3d4460;
+    --ink3: #6b728e;
+    --paper: #f5f3ee;
+    --paper2: #eceae3;
+    --paper3: #e2dfd7;
+    --accent: #2a6b5c;
+    --accent2: #d4a843;
+    --accent-light: #e8f3f0;
+    --danger: #c0392b;
+    --rule: rgba(26,30,46,0.1);
+    --radius: 12px;
+    --radius-lg: 20px;
+  }
+
+  body {
+    font-family: 'Lato', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    max-width: 860px;
+    margin: 0 auto 2.5rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1.5px solid var(--ink);
+    padding-bottom: 1rem;
+  }
+  .header-left { display: flex; flex-direction: column; gap: 4px; }
+  .header-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .header-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    line-height: 1.1;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .header-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink3);
+    background: var(--paper2);
+    border: 1px solid var(--paper3);
+    border-radius: 4px;
+    padding: 4px 8px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── TAB NAV ── */
+  .tab-nav {
+    max-width: 860px;
+    margin: 0 auto 2rem;
+    display: flex;
+    gap: 4px;
+    background: var(--paper2);
+    border-radius: var(--radius);
+    padding: 4px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 9px 12px;
+    font-family: 'Lato', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    color: var(--ink3);
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .tab-btn.active {
+    background: #fff;
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.10);
+  }
+  .tab-btn:hover:not(.active) { color: var(--ink); background: var(--paper3); }
+
+  /* ── PANELS ── */
+  .panel { display: none; max-width: 860px; margin: 0 auto; animation: fadeUp 0.25s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── LAYOUT GRID ── */
+  .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  .calc-grid.tri { grid-template-columns: 1fr 1fr 1fr; }
+  @media (max-width: 600px) { .calc-grid, .calc-grid.tri { grid-template-columns: 1fr; } }
+
+  /* ── CARDS ── */
+  .card {
+    background: #fff;
+    border: 1px solid var(--paper3);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+  }
+  .card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  /* ── FORM ELEMENTS ── */
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink2);
+    margin-bottom: 5px;
+    letter-spacing: 0.02em;
+  }
+  .field-row { display: flex; gap: 8px; align-items: center; }
+  .field-row input, .field-row select {
+    flex: 1;
+  }
+  input[type=number], input[type=text], select {
+    width: 100%;
+    padding: 9px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1.5px solid var(--paper3);
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.15s;
+    appearance: none;
+  }
+  input[type=number]:focus, select:focus { border-color: var(--accent); background: #fff; }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 4px;
+    cursor: pointer;
+  }
+  .unit-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink3);
+    white-space: nowrap;
+    min-width: 28px;
+  }
+
+  /* ── RESULT CARD ── */
+  .result-card {
+    background: var(--ink);
+    color: #fff;
+    border-radius: var(--radius-lg);
+    padding: 1.75rem 2rem;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: rgba(212,168,67,0.12);
+    pointer-events: none;
+  }
+  .result-card::after {
+    content: '';
+    position: absolute;
+    bottom: -20px; left: 30px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(42,107,92,0.15);
+    pointer-events: none;
+  }
+  .result-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 8px;
+  }
+  .result-main { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .result-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 3.2rem;
+    line-height: 1;
+    color: var(--accent2);
+    letter-spacing: -0.02em;
+  }
+  .result-unit {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
+  }
+  .result-sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.55);
+    font-weight: 300;
+  }
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 1.25rem; position: relative; z-index: 1; }
+  .result-chip {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .result-chip-label { font-size: 10px; color: rgba(255,255,255,0.4); font-family: 'DM Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+  .result-chip-val { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.9); }
+
+  /* ── VISUAL FOCAL LINE ── */
+  .focal-visual {
+    background: #fff;
+    border: 1px solid var(--paper3);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 20px;
+  }
+  .focal-bar-wrap { position: relative; height: 40px; margin: 1rem 0 0.4rem; }
+  .focal-track {
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    left: 0; right: 0;
+    height: 3px;
+    background: var(--paper2);
+    border-radius: 2px;
+  }
+  .focal-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+  }
+  .focal-marker {
+    position: absolute;
+    top: 50%; transform: translate(-50%,-50%);
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1.5px var(--accent);
+    transition: left 0.4s cubic-bezier(.4,0,.2,1);
+  }
+  .focal-labels { display: flex; justify-content: space-between; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--ink3); }
+
+  /* ── TABLE ── */
+  .table-card {
+    background: #fff;
+    border: 1px solid var(--paper3);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .table-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--paper3);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .table-header h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    color: var(--ink);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--paper); }
+  th {
+    padding: 10px 16px;
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    font-weight: 400;
+    border-bottom: 1px solid var(--paper3);
+  }
+  td {
+    padding: 11px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--ink2);
+    border-bottom: 1px solid var(--paper3);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr.highlight td { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+  td.strong { color: var(--ink); font-weight: 500; }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .badge-green { background: var(--accent-light); color: var(--accent); }
+  .badge-amber { background: #fef8e8; color: #9a6d00; }
+  .badge-red { background: #fbeae8; color: var(--danger); }
+
+  /* ── INFO BOX ── */
+  .info-box {
+    background: var(--accent-light);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--accent);
+    margin-top: 14px;
+    line-height: 1.6;
+  }
+  .info-box strong { font-weight: 700; }
+
+  /* ── WARNING ── */
+  .warn-box {
+    background: #fef8e8;
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #7a5500;
+    margin-top: 10px;
+    display: none;
+    line-height: 1.6;
+  }
+  .warn-box.visible { display: block; }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    color: var(--ink);
+    margin-bottom: 1.25rem;
+  }
+
+  /* ── SLIDER ROW ── */
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+  .slider-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--accent);
+    min-width: 52px;
+    text-align: right;
+  }
+
+  /* ── PRINT ── */
+  .print-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    font-family: 'Lato', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink3);
+    background: var(--paper);
+    border: 1px solid var(--paper3);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .print-btn:hover { background: var(--paper2); color: var(--ink); }
+
+  @media print {
+    body { background: white; }
+    .tab-nav, .print-btn { display: none; }
+    .panel { display: block !important; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <span class="header-eyebrow">Clinical Optics Tool</span>
+    <h1 class="header-title">Add Power &amp; Reading Distance</h1>
+  </div>
+  <span class="header-badge">v2.0 · Optometry</span>
+</header>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="showTab('add')">Add Power Calculator</button>
+  <button class="tab-btn" onclick="showTab('dist')">Reading Distance</button>
+  <button class="tab-btn" onclick="showTab('range')">Range of Clear Vision</button>
+  <button class="tab-btn" onclick="showTab('ref')">Reference Tables</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     PANEL 1: ADD POWER CALCULATOR
+════════════════════════════════════════════════ -->
+<div class="panel active" id="panel-add">
+  <div class="calc-grid">
+    <div class="card">
+      <div class="card-label">Distance Rx</div>
+      <div class="field">
+        <label>Sphere (DS)</label>
+        <div class="field-row">
+          <input type="number" id="dist-sph" value="0.00" step="0.25" min="-20" max="20" oninput="calcAdd()">
+          <span class="unit-label">D</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Cylinder (DC)</label>
+        <div class="field-row">
+          <input type="number" id="dist-cyl" value="0.00" step="0.25" min="-10" max="10" oninput="calcAdd()">
+          <span class="unit-label">D</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Axis</label>
+        <div class="field-row">
+          <input type="number" id="dist-axis" value="0" step="1" min="0" max="180" oninput="calcAdd()">
+          <span class="unit-label">°</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Patient Parameters</div>
+      <div class="field">
+        <label>Patient Age</label>
+        <div class="slider-row">
+          <input type="range" id="age-slider" min="35" max="75" value="50" step="1" oninput="ageSlide(this.value)">
+          <span class="slider-val" id="age-display">50</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:9px;color:var(--ink3);margin-top:2px;">
+          <span>35</span><span>55</span><span>75</span>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>Working Distance</label>
+        <div class="field-row">
+          <input type="number" id="working-dist" value="40" step="5" min="20" max="100" oninput="calcAdd()">
+          <span class="unit-label">cm</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Amplitude of Accommodation</label>
+        <div class="field-row">
+          <input type="number" id="aoa" value="" step="0.25" min="0" max="10" placeholder="auto" oninput="calcAdd()">
+          <span class="unit-label">D</span>
+        </div>
+        <div class="info-box" style="margin-top:8px;font-size:11px;">
+          Leave blank to use Hofstetter's formula (auto)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-card" id="add-result-card">
+    <div class="result-eyebrow">Calculated Add Power</div>
+    <div class="result-main">
+      <span class="result-value" id="add-val">+1.75</span>
+      <span class="result-unit">D Add</span>
+    </div>
+    <div class="result-sub" id="add-sub">For 40cm working distance · Age 50</div>
+    <div class="result-grid">
+      <div class="result-chip">
+        <div class="result-chip-label">Near Rx Sphere</div>
+        <div class="result-chip-val" id="near-sph">—</div>
+      </div>
+      <div class="result-chip">
+        <div class="result-chip-label">Hofstetter AoA</div>
+        <div class="result-chip-val" id="hof-aoa">—</div>
+      </div>
+      <div class="result-chip">
+        <div class="result-chip-label">Reading Vergence</div>
+        <div class="result-chip-val" id="read-verg">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="warn-box" id="add-warn">
+    ⚠️ <strong>Note:</strong> Add power exceeds +3.00D. Verify presbyopia stage and consider segment height or occupational lens design.
+  </div>
+
+  <!-- Near Rx Summary -->
+  <div class="card">
+    <div class="card-label">Near Prescription Summary</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div>
+        <div style="font-size:11px;color:var(--ink3);margin-bottom:6px;font-family:'DM Mono',monospace;letter-spacing:0.06em;text-transform:uppercase;">Right Eye (OD)</div>
+        <div id="near-od" style="font-family:'DM Mono',monospace;font-size:14px;color:var(--ink);line-height:1.9;">—</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--ink3);margin-bottom:6px;font-family:'DM Mono',monospace;letter-spacing:0.06em;text-transform:uppercase;">Note</div>
+        <div style="font-size:12px;color:var(--ink2);line-height:1.7;" id="add-note">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PANEL 2: READING DISTANCE
+════════════════════════════════════════════════ -->
+<div class="panel" id="panel-dist">
+  <div class="calc-grid">
+    <div class="card">
+      <div class="card-label">Known Add Power</div>
+      <div class="field">
+        <label>Add Power</label>
+        <div class="field-row">
+          <input type="number" id="known-add" value="2.00" step="0.25" min="0.25" max="4.00" oninput="calcDist()">
+          <span class="unit-label">D</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Distance Sphere (for near Rx)</label>
+        <div class="field-row">
+          <input type="number" id="d2-sph" value="0.00" step="0.25" min="-20" max="20" oninput="calcDist()">
+          <span class="unit-label">D</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Reading Reserve</div>
+      <div class="field">
+        <label>Near Accommodation Reserve (%)</label>
+        <div class="slider-row">
+          <input type="range" id="reserve-slider" min="10" max="50" value="33" step="1" oninput="reserveSlide(this.value)">
+          <span class="slider-val" id="reserve-display">33%</span>
+        </div>
+        <div class="info-box" style="margin-top:8px;font-size:11px;">
+          Classic guideline: use ≤1/3 of available amplitude for sustained near work (Percival's criterion).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-card">
+    <div class="result-eyebrow">Estimated Reading Distance</div>
+    <div class="result-main">
+      <span class="result-value" id="dist-val">50</span>
+      <span class="result-unit">cm</span>
+    </div>
+    <div class="result-sub" id="dist-sub">Primary focal point for Add +2.00D</div>
+    <div class="result-grid">
+      <div class="result-chip">
+        <div class="result-chip-label">Far Point (near)</div>
+        <div class="result-chip-val" id="far-pt">—</div>
+      </div>
+      <div class="result-chip">
+        <div class="result-chip-label">Near Point (near)</div>
+        <div class="result-chip-val" id="near-pt">—</div>
+      </div>
+      <div class="result-chip">
+        <div class="result-chip-label">Depth of Field</div>
+        <div class="result-chip-val" id="dof">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Focal bar -->
+  <div class="focal-visual">
+    <div class="card-label">Reading Zone Visualisation</div>
+    <div class="focal-bar-wrap">
+      <div class="focal-track"><div class="focal-fill" id="focal-fill" style="width:50%"></div></div>
+      <div class="focal-marker" id="focal-marker" style="left:50%"></div>
+    </div>
+    <div class="focal-labels">
+      <span>20 cm</span><span>30 cm</span><span>40 cm</span><span>50 cm</span><span>60 cm</span><span>80 cm</span><span>100 cm+</span>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--ink3);">
+      The amber marker shows the primary focal distance; the bar shows the estimated clear-vision zone.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Common Task Reference</div>
+    <div id="task-reference" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;color:var(--ink2);"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PANEL 3: RANGE OF CLEAR VISION
+════════════════════════════════════════════════ -->
+<div class="panel" id="panel-range">
+  <div class="calc-grid tri">
+    <div class="card">
+      <div class="card-label">Distance Rx</div>
+      <div class="field">
+        <label>Sphere (DS)</label>
+        <div class="field-row">
+          <input type="number" id="r-sph" value="-2.00" step="0.25" min="-20" max="20" oninput="calcRange()">
+          <span class="unit-label">D</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">Add Power</div>
+      <div class="field">
+        <label>Add (DS)</label>
+        <div class="field-row">
+          <input type="number" id="r-add" value="2.00" step="0.25" min="0" max="4" oninput="calcRange()">
+          <span class="unit-label">D</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">Accommodation</div>
+      <div class="field">
+        <label>Amplitude of Acc.</label>
+        <div class="field-row">
+          <input type="number" id="r-aoa" value="1.00" step="0.25" min="0" max="10" oninput="calcRange()">
+          <span class="unit-label">D</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-card">
+    <div class="result-eyebrow">Range of Clear Vision</div>
+    <div class="result-main">
+      <span class="result-value" id="range-val">25–50</span>
+      <span class="result-unit">cm</span>
+    </div>
+    <div class="result-sub" id="range-sub">Near segment range</div>
+    <div class="result-grid">
+      <div class="result-chip">
+        <div class="result-chip-label">Near Far Point</div>
+        <div class="result-chip-val" id="rng-far">—</div>
+      </div>
+      <div class="result-chip">
+        <div class="result-chip-label">Near Near Point</div>
+        <div class="result-chip-val" id="rng-near">—</div>
+      </div>
+      <div class="result-chip">
+        <div class="result-chip-label">Total Range</div>
+        <div class="result-chip-val" id="rng-total">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Distance zone -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-label">Distance Correction Zone</div>
+    <div id="dist-zone" style="font-family:'DM Mono',monospace;font-size:14px;color:var(--ink);"></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <h3>Zone Breakdown</h3>
+    </div>
+    <table>
+      <thead><tr><th>Zone</th><th>Correction used</th><th>Clear from</th><th>Clear to</th><th>Suitable for</th></tr></thead>
+      <tbody id="range-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PANEL 4: REFERENCE TABLES
+════════════════════════════════════════════════ -->
+<div class="panel" id="panel-ref">
+  <div class="section-title">Clinical Reference Tables</div>
+
+  <div class="table-card" style="margin-bottom:20px">
+    <div class="table-header">
+      <h3>Age vs Expected Add (Hofstetter)</h3>
+      <button class="print-btn" onclick="window.print()">⎙ Print</button>
+    </div>
+    <table>
+      <thead><tr><th>Age</th><th>Min Add (D)</th><th>Mean Add (D)</th><th>Max Add (D)</th><th>AoA (Mean)</th><th>Stage</th></tr></thead>
+      <tbody id="ref-table"></tbody>
+    </table>
+  </div>
+
+  <div class="calc-grid">
+    <div class="table-card">
+      <div class="table-header"><h3>Add → Reading Distance</h3></div>
+      <table>
+        <thead><tr><th>Add (D)</th><th>Focal distance</th><th>Typical use</th></tr></thead>
+        <tbody>
+          <tr><td>+0.75</td><td>133 cm</td><td>Early presbyopia, computer</td></tr>
+          <tr><td>+1.00</td><td>100 cm</td><td>Arm's length / VDU</td></tr>
+          <tr><td>+1.25</td><td>80 cm</td><td>Tablet / large print</td></tr>
+          <tr><td>+1.50</td><td>67 cm</td><td>Newspaper</td></tr>
+          <tr><td class="strong">+1.75</td><td class="strong">57 cm</td><td class="strong">Standard reading</td></tr>
+          <tr><td class="strong">+2.00</td><td class="strong">50 cm</td><td class="strong">Standard reading</td></tr>
+          <tr><td class="strong">+2.25</td><td class="strong">44 cm</td><td class="strong">Standard reading</td></tr>
+          <tr><td>+2.50</td><td>40 cm</td><td>Fine print / sewing</td></tr>
+          <tr><td>+3.00</td><td>33 cm</td><td>Very fine work</td></tr>
+          <tr><td>+3.50</td><td>29 cm</td><td>Low vision / magnification</td></tr>
+          <tr><td>+4.00</td><td>25 cm</td><td>High magnification</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header"><h3>Task Working Distances</h3></div>
+      <table>
+        <thead><tr><th>Task</th><th>Distance</th><th>Ideal Add</th></tr></thead>
+        <tbody>
+          <tr><td>Laptop / monitor</td><td>55–70 cm</td><td>+1.50–+1.75</td></tr>
+          <tr><td>Desktop computer</td><td>70–100 cm</td><td>+1.00–+1.50</td></tr>
+          <tr><td>Reading (book)</td><td>33–45 cm</td><td>+2.25–+3.00</td></tr>
+          <tr><td>Newspaper</td><td>40–50 cm</td><td>+2.00–+2.50</td></tr>
+          <tr><td>Smartphone</td><td>25–35 cm</td><td>+2.75–+4.00</td></tr>
+          <tr><td>Sewing / craft</td><td>25–35 cm</td><td>+2.75–+4.00</td></tr>
+          <tr><td>Piano / music</td><td>50–80 cm</td><td>+1.25–+2.00</td></tr>
+          <tr><td>Supermarket shelf</td><td>40–60 cm</td><td>+1.75–+2.50</td></tr>
+          <tr><td>Cooking</td><td>30–50 cm</td><td>+2.00–+3.25</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── UTILITIES ──
+function round4(v) { return Math.round(v / 0.25) * 0.25; }
+function fmt(v, sign=true) {
+  const s = v >= 0 && sign ? '+' : '';
+  return s + v.toFixed(2);
+}
+function cmStr(d) {
+  if (!isFinite(d) || d <= 0) return '∞';
+  return d.toFixed(0) + ' cm';
+}
+
+// Hofstetter's formulae
+function hofMin(age) { return Math.max(0, 15 - 0.25 * age); }
+function hofMean(age) { return Math.max(0, 18.5 - 0.3 * age); }
+function hofMax(age) { return Math.max(0, 25 - 0.4 * age); }
+
+// ── TAB SWITCHING ──
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── PANEL 1: ADD POWER ──
+function ageSlide(v) {
+  document.getElementById('age-display').textContent = v;
+  calcAdd();
+}
+
+function calcAdd() {
+  const sph = parseFloat(document.getElementById('dist-sph').value) || 0;
+  const wd = parseFloat(document.getElementById('working-dist').value) || 40;
+  const age = parseInt(document.getElementById('age-slider').value) || 50;
+  const aoaInput = document.getElementById('aoa').value;
+  const aoa = aoaInput !== '' ? parseFloat(aoaInput) : hofMean(age);
+
+  // Required Add = demand - amplitude available (using 1/2 amp rule for reserve)
+  const demand = 100 / wd; // vergence at working distance
+  const reserve = aoa / 2; // use half amplitude
+  let add = demand - reserve;
+  add = Math.max(0.25, round4(add));
+  add = Math.min(4.00, add);
+
+  const nearSph = round4(sph + add);
+  const readVerg = (100 / wd).toFixed(2);
+
+  document.getElementById('add-val').textContent = fmt(add);
+  document.getElementById('add-sub').textContent = `For ${wd}cm working distance · Age ${age}`;
+  document.getElementById('hof-aoa').textContent = aoa.toFixed(2) + ' D';
+  document.getElementById('near-sph').textContent = fmt(nearSph) + ' DS';
+  document.getElementById('read-verg').textContent = readVerg + ' D';
+
+  // Near Rx summary
+  const cyl = parseFloat(document.getElementById('dist-cyl').value) || 0;
+  const axis = parseFloat(document.getElementById('dist-axis').value) || 0;
+  const odStr = `${fmt(nearSph)} DS\n${fmt(cyl)} DC × ${axis}°\nAdd: ${fmt(add)}`;
+  document.getElementById('near-od').textContent = odStr;
+
+  // Stage / note
+  let stage, note;
+  if (add <= 1.00) { stage = 'Early presbyopia'; note = 'Progressive / bifocal lens appropriate. Ensure good depth of field.'; }
+  else if (add <= 2.00) { stage = 'Moderate presbyopia'; note = 'Progressive or bifocal. Near segment height critical for comfort.'; }
+  else if (add <= 2.75) { stage = 'Established presbyopia'; note = 'Consider reading glasses as second pair for close work.'; }
+  else { stage = 'Advanced presbyopia'; note = 'High add — consider single-vision reading Rx or occupational lens.'; }
+  document.getElementById('add-note').textContent = `${stage}. ${note}`;
+
+  // Warn
+  document.getElementById('add-warn').classList.toggle('warn-box visible', add > 3.00);
+  document.getElementById('add-warn').style.display = add > 3.00 ? 'block' : 'none';
+}
+
+// ── PANEL 2: READING DISTANCE ──
+function reserveSlide(v) {
+  document.getElementById('reserve-display').textContent = v + '%';
+  calcDist();
+}
+
+function calcDist() {
+  const add = parseFloat(document.getElementById('known-add').value) || 2.00;
+  const sph = parseFloat(document.getElementById('d2-sph').value) || 0;
+  const reserve = parseInt(document.getElementById('reserve-slider').value) / 100;
+
+  // Primary focal = 100/add cm
+  const primaryCm = 100 / add;
+  // Far point of near segment
+  const nearSph = sph + add;
+  const farPtCm = nearSph > 0 ? 100 / nearSph : Infinity;
+  // Near point with reserve
+  const nearPtPower = nearSph + (add * reserve);
+  const nearPtCm = nearPtPower > 0 ? 100 / nearPtPower : Infinity;
+  const dofCm = isFinite(farPtCm) && isFinite(nearPtCm) ? Math.abs(farPtCm - nearPtCm) : null;
+
+  document.getElementById('dist-val').textContent = Math.round(primaryCm);
+  document.getElementById('dist-sub').textContent = `Primary focal point for Add ${fmt(add)}D`;
+  document.getElementById('far-pt').textContent = isFinite(farPtCm) ? Math.round(farPtCm) + ' cm' : '∞';
+  document.getElementById('near-pt').textContent = isFinite(nearPtCm) ? Math.round(nearPtCm) + ' cm' : '∞';
+  document.getElementById('dof').textContent = dofCm ? Math.round(dofCm) + ' cm' : '∞';
+
+  // Focal bar (20–100cm scale)
+  const pct = Math.min(100, Math.max(0, (primaryCm - 20) / 80 * 100));
+  document.getElementById('focal-fill').style.width = pct + '%';
+  document.getElementById('focal-marker').style.left = pct + '%';
+
+  // Task reference
+  const tasks = [
+    { name: 'Smartphone', dist: 30 }, { name: 'Book', dist: 40 },
+    { name: 'Newspaper', dist: 45 }, { name: 'Tablet', dist: 50 },
+    { name: 'Laptop', dist: 60 }, { name: 'Monitor', dist: 75 }
+  ];
+  const html = tasks.map(t => {
+    const match = Math.abs(t.dist - primaryCm) < 12;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:6px;background:${match?'var(--accent-light)':'transparent'};color:${match?'var(--accent)':'var(--ink2)'}">
+      <span>${t.name}</span>
+      <span style="font-family:'DM Mono',monospace;font-size:11px;">${t.dist}cm${match?' ✓':''}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('task-reference').innerHTML = html;
+}
+
+// ── PANEL 3: RANGE ──
+function calcRange() {
+  const sph = parseFloat(document.getElementById('r-sph').value) || 0;
+  const add = parseFloat(document.getElementById('r-add').value) || 0;
+  const aoa = parseFloat(document.getElementById('r-aoa').value) || 0;
+
+  const nearSph = sph + add;
+  // Far point of near: 100/nearSph
+  const nearFarPt = nearSph !== 0 ? 100 / nearSph : Infinity;
+  // Near near point: using full accommodation
+  const nearNearPwr = nearSph + aoa;
+  const nearNearPt = nearNearPwr !== 0 ? 100 / nearNearPwr : Infinity;
+  const total = isFinite(nearFarPt) && isFinite(nearNearPt) ? Math.abs(nearFarPt - nearNearPt) : null;
+
+  // Distance zone
+  const distFar = sph < 0 ? 100 / Math.abs(sph) : Infinity;
+  const distNear = sph !== 0 ? 100 / (Math.abs(sph) - aoa) : (aoa > 0 ? 100 / aoa : Infinity);
+
+  const lo = Math.min(nearFarPt, nearNearPt);
+  const hi = Math.max(nearFarPt, nearNearPt);
+  const loStr = isFinite(lo) ? Math.round(lo) : '∞';
+  const hiStr = isFinite(hi) ? Math.round(hi) : '∞';
+
+  document.getElementById('range-val').textContent = `${loStr}–${hiStr}`;
+  document.getElementById('range-sub').textContent = 'Clear vision zone through near segment';
+  document.getElementById('rng-far').textContent = isFinite(nearFarPt) ? Math.round(nearFarPt) + ' cm' : '∞';
+  document.getElementById('rng-near').textContent = isFinite(nearNearPt) ? Math.round(nearNearPt) + ' cm' : '∞';
+  document.getElementById('rng-total').textContent = total ? Math.round(total) + ' cm' : '∞';
+
+  document.getElementById('dist-zone').innerHTML =
+    `Distance segment: clear from <strong>${isFinite(distFar)?Math.round(distFar)+' cm':'∞'}</strong> to <strong>${isFinite(distNear)?Math.round(Math.abs(distNear))+' cm':'∞'}</strong>`;
+
+  // Table
+  const rows = [
+    { zone:'Distance', corr:'Distance lens', near:isFinite(distFar)?Math.round(distFar)+' cm':'∞', far:isFinite(distNear)?Math.round(Math.abs(distNear))+' cm':'∞', use:'Driving, outdoors' },
+    { zone:'Intermediate', corr:'Mid-add (if PAL)', near:'50–100 cm', far:'100 cm+', use:'Computer, cooking' },
+    { zone:'Near', corr:'Full add', near:isFinite(nearNearPt)?Math.round(nearNearPt)+' cm':'∞', far:isFinite(nearFarPt)?Math.round(nearFarPt)+' cm':'∞', use:'Reading, phone' },
+  ];
+  document.getElementById('range-table').innerHTML = rows.map((r,i) =>
+    `<tr${i===2?' class="highlight"':''}><td class="strong">${r.zone}</td><td>${r.corr}</td><td>${r.near}</td><td>${r.far}</td><td>${r.use}</td></tr>`
+  ).join('');
+}
+
+// ── PANEL 4: REFERENCE TABLE ──
+function buildRef() {
+  const stages = [
+    [35,'Incipient'], [40,'Incipient'], [42,'Early'], [44,'Early'],
+    [46,'Moderate'], [48,'Moderate'], [50,'Moderate'], [52,'Established'],
+    [54,'Established'], [56,'Advanced'], [58,'Advanced'], [60,'Advanced'],
+    [65,'Advanced'], [70,'Advanced'], [75,'Advanced']
+  ];
+  const badge = (s) => {
+    const cl = s==='Incipient'?'badge-green':s==='Early'?'badge-green':s==='Moderate'?'badge-amber':'badge-red';
+    return `<span class="badge ${cl}">${s}</span>`;
+  };
+  document.getElementById('ref-table').innerHTML = stages.map(([age, stage]) => {
+    const mn = hofMin(age), me = hofMean(age), mx = hofMax(age);
+    const addMean = Math.max(0.25, round4(100/40 - me/2));
+    return `<tr>
+      <td class="strong">${age}</td>
+      <td>${fmt(mn)}</td>
+      <td>${fmt(me)}</td>
+      <td>${fmt(mx)}</td>
+      <td>${me.toFixed(2)} D</td>
+      <td>${badge(stage)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── INIT ──
+calcAdd();
+calcDist();
+calcRange();
+buildRef();
+</script>
+</body>
+</html>

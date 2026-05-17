@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Progressive Lens Adaptation Troubleshooter</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0f11;--bg2:#16161a;--bg3:#1e1e24;--bg4:#26262f;
+  --line:#2e2e38;--line2:#3d3d4d;
+  --text:#f0eff8;--text2:#9998b0;--text3:#5e5d78;
+  --gold:#c9a84c;--gold2:#f0d080;
+  --teal:#3dd6c0;--teal2:#6eeadb;
+  --red:#e05555;--amber:#e0943a;--green:#5ec269;
+  --violet:#9b7ff4;--violet2:#bda7ff;
+  --radius:10px;--radius-lg:16px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:0 0 6rem;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(61,214,192,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(61,214,192,.018) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* HEADER */
+.header{position:relative;z-index:2;border-bottom:1px solid var(--line);padding:2rem 2.5rem 1.5rem;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:400;letter-spacing:.2em;text-transform:uppercase;color:var(--teal);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:'';width:18px;height:1px;background:var(--teal)}
+h1{font-family:'Syne',sans-serif;font-size:clamp(1.4rem,3vw,2.3rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;color:var(--text)}
+h1 span{color:var(--amber)}
+.header-meta{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);background:var(--bg3);border:1px solid var(--line);border-radius:6px;padding:5px 10px;white-space:nowrap;align-self:flex-start}
+
+/* TABS */
+.tab-nav{position:sticky;top:0;z-index:10;background:rgba(15,15,17,.93);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);display:flex;padding:0 2.5rem;overflow-x:auto;gap:0}
+.tab-btn{font-family:'Syne',sans-serif;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);background:transparent;border:none;padding:14px 18px;cursor:pointer;position:relative;white-space:nowrap;transition:color .2s}
+.tab-btn::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--amber);transform:scaleX(0);transition:transform .2s}
+.tab-btn.active{color:var(--amber)}
+.tab-btn.active::after{transform:scaleX(1)}
+.tab-btn:hover:not(.active){color:var(--text2)}
+
+/* MAIN */
+.main{position:relative;z-index:1;max-width:1020px;margin:0 auto;padding:2.5rem 2rem}
+.panel{display:none}
+.panel.active{display:block;animation:rise .3s ease}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* LAYOUT */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:1.5rem}
+.card-title{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:400;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);margin-bottom:1.2rem;display:flex;align-items:center;gap:8px}
+.card-title::after{content:'';flex:1;height:1px;background:var(--line)}
+
+/* SYMPTOM SELECTOR */
+.symptom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:20px}
+.symptom-btn{background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius);padding:12px 14px;cursor:pointer;transition:all .18s;text-align:left;font-family:'Syne',sans-serif}
+.symptom-btn:hover{border-color:var(--amber);background:var(--bg3)}
+.symptom-btn.selected{border-color:var(--amber);background:rgba(224,148,58,.08);box-shadow:0 0 0 1px var(--amber)}
+.symptom-icon{font-size:20px;margin-bottom:6px;display:block}
+.symptom-name{font-size:12px;font-weight:600;color:var(--text);letter-spacing:-.01em;margin-bottom:3px}
+.symptom-desc{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;line-height:1.4}
+
+/* RESULT HERO */
+.result-hero{background:var(--bg3);border:1px solid var(--line);border-radius:var(--radius-lg);padding:2rem;margin-bottom:16px;position:relative;overflow:hidden}
+.result-hero::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(224,148,58,.07),transparent 70%);pointer-events:none}
+.result-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.result-title{font-family:'Syne',sans-serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:800;line-height:1.1;color:var(--amber);letter-spacing:-.02em;margin-bottom:8px}
+.result-sub{font-family:'Crimson Pro',serif;font-size:15px;font-style:italic;color:var(--text2);margin-bottom:1.5rem}
+.result-chips{display:flex;flex-wrap:wrap;gap:10px;position:relative;z-index:1}
+
+/* CHIP */
+.chip{background:var(--bg4);border:1px solid var(--line2);border-radius:8px;padding:9px 14px;min-width:100px}
+.chip-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.chip-val{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:500;color:var(--text)}
+.chip-val.teal{color:var(--teal)}
+.chip-val.gold{color:var(--gold)}
+.chip-val.amber{color:var(--amber)}
+.chip-val.red{color:var(--red)}
+.chip-val.green{color:var(--green)}
+.chip-val.violet{color:var(--violet)}
+
+/* CAUSE-SOLUTION TREE */
+.tree-section{margin-bottom:20px}
+.tree-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.tree-header-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.tree-header-text{font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.01em}
+.tree-header-sub{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:1px}
+
+.cause-card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-lg);margin-bottom:12px;overflow:hidden}
+.cause-header{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:background .15s;gap:10px}
+.cause-header:hover{background:var(--bg3)}
+.cause-left{display:flex;align-items:center;gap:12px}
+.cause-priority{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;padding:3px 8px;border-radius:4px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.pri-high{background:rgba(224,85,85,.14);color:var(--red)}
+.pri-mid{background:rgba(224,148,58,.14);color:var(--amber)}
+.pri-low{background:rgba(61,214,192,.12);color:var(--teal)}
+.cause-title{font-size:13px;font-weight:600;color:var(--text)}
+.cause-expand{font-size:18px;color:var(--text3);transition:transform .2s;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+.cause-card.open .cause-expand{transform:rotate(45deg);color:var(--amber)}
+.cause-body{display:none;padding:0 18px 16px;border-top:1px solid var(--line)}
+.cause-card.open .cause-body{display:block}
+
+.solution-step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.solution-step:last-child{border-bottom:none}
+.step-num{min-width:24px;height:24px;background:var(--amber);color:var(--bg);border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;flex-shrink:0;margin-top:1px}
+.step-text{font-size:12px;color:var(--text2);line-height:1.6;font-family:'JetBrains Mono',monospace}
+.step-text strong{color:var(--text);font-weight:500}
+.step-note{display:inline-block;margin-top:4px;font-size:10px;color:var(--teal);background:rgba(61,214,192,.07);border-radius:4px;padding:2px 7px}
+
+/* DECISION TREE (Symptom Wizard) */
+.wizard-wrap{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:1.5rem;margin-bottom:16px}
+.wizard-question{font-size:15px;font-weight:600;color:var(--text);margin-bottom:16px;letter-spacing:-.01em}
+.wizard-options{display:flex;flex-direction:column;gap:8px}
+.wiz-btn{background:var(--bg3);border:1px solid var(--line2);border-radius:var(--radius);padding:12px 16px;cursor:pointer;text-align:left;transition:all .15s;font-family:'Syne',sans-serif;display:flex;align-items:center;gap:10px}
+.wiz-btn:hover{border-color:var(--amber);background:var(--bg4)}
+.wiz-btn-icon{font-size:16px;flex-shrink:0}
+.wiz-btn-text{font-size:13px;font-weight:500;color:var(--text2)}
+.wiz-btn:hover .wiz-btn-text{color:var(--text)}
+.wiz-breadcrumb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.crumb{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);background:var(--bg3);border:1px solid var(--line);border-radius:4px;padding:3px 8px}
+.crumb-arrow{color:var(--text3);font-size:10px;align-self:center}
+.wiz-result{background:var(--bg3);border:1px solid var(--amber);border-radius:var(--radius-lg);padding:1.5rem;margin-top:8px}
+.wiz-result-title{font-size:16px;font-weight:700;color:var(--amber);margin-bottom:8px}
+.wiz-result-body{font-size:12px;color:var(--text2);font-family:'JetBrains Mono',monospace;line-height:1.7}
+.wiz-result-actions{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.action-tag{font-family:'JetBrains Mono',monospace;font-size:10px;padding:4px 10px;border-radius:5px;font-weight:500}
+.at-check{background:rgba(94,194,105,.1);color:var(--green)}
+.at-adjust{background:rgba(224,148,58,.1);color:var(--amber)}
+.at-remake{background:rgba(224,85,85,.1);color:var(--red)}
+.at-counsel{background:rgba(155,127,244,.1);color:var(--violet)}
+
+/* TABLE */
+.tbl-wrap{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:16px}
+.tbl-head{padding:1rem 1.5rem;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.tbl-head h3{font-size:14px;font-weight:700;letter-spacing:-.01em;color:var(--text)}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--bg3)}
+th{padding:10px 16px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);font-weight:400;border-bottom:1px solid var(--line)}
+td{padding:10px 16px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text2);border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+tr.hl td{background:rgba(224,148,58,.04);color:var(--amber)}
+td.strong{color:var(--text);font-weight:500}
+td.green{color:var(--green)}
+td.red{color:var(--red)}
+td.amber{color:var(--amber)}
+
+/* BADGE */
+.bdg{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:4px;font-weight:500;white-space:nowrap}
+.bdg-teal{background:rgba(61,214,192,.12);color:var(--teal)}
+.bdg-gold{background:rgba(201,168,76,.12);color:var(--gold)}
+.bdg-amber{background:rgba(224,148,58,.12);color:var(--amber)}
+.bdg-red{background:rgba(224,85,85,.12);color:var(--red)}
+.bdg-violet{background:rgba(155,127,244,.12);color:var(--violet)}
+.bdg-green{background:rgba(94,194,105,.12);color:var(--green)}
+
+/* TIMELINE */
+.timeline{position:relative;padding-left:24px;margin-bottom:0}
+.timeline::before{content:'';position:absolute;left:7px;top:8px;bottom:0;width:1px;background:var(--line2)}
+.tl-item{position:relative;margin-bottom:18px}
+.tl-item::before{content:'';position:absolute;left:-19px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--bg4);border:2px solid var(--line2)}
+.tl-item.done::before{background:var(--green);border-color:var(--green)}
+.tl-item.active::before{background:var(--amber);border-color:var(--amber)}
+.tl-week{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.tl-text{font-size:12px;color:var(--text2);line-height:1.6;font-family:'JetBrains Mono',monospace}
+.tl-text strong{color:var(--text)}
+
+/* ALERTS */
+.alert{display:none;border-radius:var(--radius);padding:10px 14px;font-size:12px;line-height:1.6;margin-top:10px;font-family:'JetBrains Mono',monospace}
+.alert.show{display:block}
+.alert-warn{background:rgba(224,148,58,.08);border:1px solid rgba(224,148,58,.25);color:var(--amber)}
+.alert-err{background:rgba(224,85,85,.08);border:1px solid rgba(224,85,85,.25);color:var(--red)}
+.alert-ok{background:rgba(61,214,192,.08);border:1px solid rgba(61,214,192,.2);color:var(--teal)}
+.info-note{background:rgba(61,214,192,.05);border-left:2px solid var(--teal);border-radius:0 6px 6px 0;padding:9px 12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal2);line-height:1.6}
+
+/* PRINT / UTIL BTNS */
+.print-btn{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.06em;color:var(--text3);background:var(--bg3);border:1px solid var(--line2);border-radius:6px;padding:5px 12px;cursor:pointer;transition:all .15s}
+.print-btn:hover{color:var(--text);border-color:var(--text3)}
+.reset-btn{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.06em;color:var(--amber);background:rgba(224,148,58,.06);border:1px solid rgba(224,148,58,.2);border-radius:6px;padding:5px 12px;cursor:pointer;transition:all .15s}
+.reset-btn:hover{background:rgba(224,148,58,.12)}
+
+.sec-head{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin:0 0 1rem;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.divider{border:none;border-top:1px solid var(--line);margin:16px 0}
+.mb16{margin-bottom:16px}
+
+/* SYMPTOM FILTER BAR */
+.filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.filter-tag{font-family:'JetBrains Mono',monospace;font-size:10px;padding:5px 12px;border-radius:20px;border:1px solid var(--line2);background:var(--bg3);color:var(--text3);cursor:pointer;transition:all .15s;letter-spacing:.04em}
+.filter-tag:hover{border-color:var(--amber);color:var(--amber)}
+.filter-tag.active{background:rgba(224,148,58,.1);border-color:var(--amber);color:var(--amber)}
+
+@media print{
+  body{background:#fff;color:#000}
+  body::before,.tab-nav,.print-btn,.reset-btn{display:none}
+  .panel{display:block!important;page-break-after:always}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div>
+    <div class="eyebrow">Progressive Lens Clinical Suite</div>
+    <h1>Adaptation <span>Troubleshooter</span></h1>
+  </div>
+  <div class="header-meta">PAL · Symptom → Cause → Solution</div>
+</header>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="setTab('wizard',this)">Symptom Wizard</button>
+  <button class="tab-btn" onclick="setTab('library',this)">Symptom Library</button>
+  <button class="tab-btn" onclick="setTab('timeline',this)">Adaptation Timeline</button>
+  <button class="tab-btn" onclick="setTab('rca',this)">Root Cause Analysis</button>
+  <button class="tab-btn" onclick="setTab('ref',this)">Quick Reference</button>
+</nav>
+
+<!-- ══════════════════ PANEL 1 — SYMPTOM WIZARD ══════════════════ -->
+<div class="panel active main" id="panel-wizard">
+  <div class="sec-head">Step-by-step symptom diagnosis</div>
+  <div id="wiz-container"></div>
+  <div style="display:flex;gap:10px;margin-top:4px">
+    <button class="reset-btn" onclick="wizReset()">↺ Start over</button>
+    <button class="print-btn" onclick="window.print()">⎙ Print result</button>
+  </div>
+</div>
+
+<!-- ══════════════════ PANEL 2 — SYMPTOM LIBRARY ══════════════════ -->
+<div class="panel main" id="panel-library">
+  <div class="sec-head">Browse all symptoms &amp; solutions</div>
+  <div class="filter-bar" id="filter-bar"></div>
+  <div id="library-content"></div>
+</div>
+
+<!-- ══════════════════ PANEL 3 — ADAPTATION TIMELINE ══════════════════ -->
+<div class="panel main" id="panel-timeline">
+  <div class="sec-head">Normal PAL adaptation timeline</div>
+  <div class="grid2">
+    <div class="card mb16">
+      <div class="card-title">Adaptation stages</div>
+      <div class="timeline">
+        <div class="tl-item done">
+          <div class="tl-week">Day 1–2</div>
+          <div class="tl-text"><strong>Initial fit</strong> — Patient notices peripheral blur, swim, and distortion. Posture adjustment begins. Head-turning rather than eye-turning is key instruction.</div>
+        </div>
+        <div class="tl-item done">
+          <div class="tl-week">Day 3–5</div>
+          <div class="tl-text"><strong>Active adaptation</strong> — Brain begins suppressing aberration zones. Peripheral swim reduces. Near zone access becomes more habitual.</div>
+        </div>
+        <div class="tl-item active">
+          <div class="tl-week">Week 1–2</div>
+          <div class="tl-text"><strong>Consolidation</strong> — Most patients achieve full distance and near vision. Intermediate zone access improving. Stair descent and driving become comfortable.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-week">Week 2–4</div>
+          <div class="tl-text"><strong>Full adaptation</strong> — Lens becomes "invisible." All zones accessed automatically. Only complex visual tasks (sport, precision work) may still require adjustment.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-week">Week 4+</div>
+          <div class="tl-text"><strong>Long-term wear</strong> — If significant symptoms persist beyond 4 weeks, clinical re-evaluation is warranted. Consider remake criteria.</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card mb16">
+        <div class="card-title">Expected adaptation rates</div>
+        <table style="width:100%">
+          <thead><tr><th>Patient profile</th><th>Typical period</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">First-time PAL wearer</td><td class="amber">2–4 weeks</td></tr>
+            <tr><td class="strong">Previous PAL wearer</td><td class="green">3–7 days</td></tr>
+            <tr><td class="strong">Bifocal → PAL switch</td><td class="amber">2–3 weeks</td></tr>
+            <tr><td class="strong">High add (+2.50 D+)</td><td class="amber">3–5 weeks</td></tr>
+            <tr><td class="strong">High cylinder (&gt;2.00 D)</td><td class="red">4–8 weeks</td></tr>
+            <tr><td class="strong">Lens design change</td><td class="teal">5–14 days</td></tr>
+            <tr class="hl"><td class="strong">No adaptation at 6 weeks</td><td class="red">Re-examine Rx + fit</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">Counselling checklist</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;line-height:2.1;color:var(--text2)">
+          <div>✓ <strong style="color:var(--text)">Turn your head</strong>, not just your eyes, to shift gaze</div>
+          <div>✓ Look through <strong style="color:var(--text)">upper lens</strong> for distance</div>
+          <div>✓ Tilt reading material <strong style="color:var(--text)">away</strong> for wider near zone</div>
+          <div>✓ <strong style="color:var(--text)">Avoid looking down</strong> when walking stairs initially</div>
+          <div>✓ Full-time wear <strong style="color:var(--text)">accelerates</strong> adaptation</div>
+          <div>✓ Persisting for <strong style="color:var(--text)">at least 2 weeks</strong> before re-evaluation</div>
+          <div style="color:var(--red)">✕ Do NOT switch back to old glasses during adaptation</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ PANEL 4 — ROOT CAUSE ANALYSIS ══════════════════ -->
+<div class="panel main" id="panel-rca">
+  <div class="sec-head">Root cause analysis — clinical decision framework</div>
+  <div class="grid2 mb16">
+    <div class="card">
+      <div class="card-title">Rx verification checklist</div>
+      <div id="rca-checks"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Dispensing parameter checks</div>
+      <div id="rca-disp-checks"></div>
+    </div>
+  </div>
+  <div class="tbl-wrap mb16">
+    <div class="tbl-head"><h3>Error → symptom mapping</h3><button class="print-btn" onclick="window.print()">⎙ Print</button></div>
+    <table>
+      <thead><tr><th>Fitting / Rx error</th><th>Primary symptom</th><th>Secondary symptom</th><th>Action</th></tr></thead>
+      <tbody id="rca-table"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">Remake decision guide</div>
+    <div id="remake-guide"></div>
+  </div>
+</div>
+
+<!-- ══════════════════ PANEL 5 — QUICK REFERENCE ══════════════════ -->
+<div class="panel main" id="panel-ref">
+  <div class="grid2">
+    <div class="tbl-wrap">
+      <div class="tbl-head"><h3>Symptom quick-lookup</h3></div>
+      <table>
+        <thead><tr><th>Symptom</th><th>Most likely cause</th><th>First action</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">Blurry distance</td><td>FH too low / wrong corridor</td><td>Check fitting height</td></tr>
+          <tr><td class="strong">Blurry near</td><td>FH too high / insufficient add</td><td>Re-measure seg height</td></tr>
+          <tr><td class="strong">Swimming / sway</td><td>High add, first wear</td><td>Counsel on adaptation</td></tr>
+          <tr class="hl"><td class="strong">Headache</td><td>Wrong PD / vertex / Rx error</td><td>Verify PD and Rx</td></tr>
+          <tr><td class="strong">Corridor too narrow</td><td>Wrong design / short frame B</td><td>Check frame compatibility</td></tr>
+          <tr><td class="strong">Peripheral distortion</td><td>High add / soft design</td><td>Change to harder design</td></tr>
+          <tr><td class="strong">Poor intermediate</td><td>Short corridor / too low FH</td><td>Raise FH / longer corridor</td></tr>
+          <tr><td class="strong">Double vision</td><td>Axis error / prism imbalance</td><td>Check Rx — urgent</td></tr>
+          <tr><td class="strong">Eye fatigue</td><td>Wrong vertex / power error</td><td>Verify vertex distance</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <div class="tbl-head"><h3>Tolerances at a glance</h3></div>
+      <table>
+        <thead><tr><th>Parameter</th><th>Tolerance</th><th>Remake if</th></tr></thead>
+        <tbody>
+          <tr><td class="strong">Sphere power</td><td>±0.12 D (&lt;5D)</td><td>&gt;0.25 D error</td></tr>
+          <tr><td class="strong">Cylinder power</td><td>±0.12 D</td><td>&gt;0.25 D error</td></tr>
+          <tr><td class="strong">Cylinder axis</td><td>±2° (&gt;1D cyl)</td><td>&gt;5° for high cyl</td></tr>
+          <tr><td class="strong">Add power</td><td>±0.12 D</td><td>&gt;0.25 D error</td></tr>
+          <tr><td class="strong">Prism (unintended)</td><td>&lt;0.33Δ</td><td>&gt;0.5Δ vertical</td></tr>
+          <tr><td class="strong">PD (binocular)</td><td>±1 mm</td><td>&gt;2 mm error</td></tr>
+          <tr><td class="strong">Fitting height</td><td>±0.5 mm</td><td>&gt;1.5 mm error</td></tr>
+          <tr><td class="strong">Seg height</td><td>±0.5 mm</td><td>&gt;1 mm error</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="card">
+      <div class="card-title">Design selection guide</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;line-height:2;color:var(--text2)">
+        <div><span class="bdg bdg-amber">Soft design</span> → better adaptation, wider distortion</div>
+        <div><span class="bdg bdg-teal">Hard design</span> → clearer zones, narrower corridor</div>
+        <div><span class="bdg bdg-gold">Short corr</span> → small frames (B &lt;32 mm)</div>
+        <div><span class="bdg bdg-gold">Long corr</span> → wide frames, better intermediate</div>
+        <div><span class="bdg bdg-violet">Freeform</span> → best for high Rx / anisometropia</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">When to remake</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;line-height:2;color:var(--text2)">
+        <div style="color:var(--red)">✕ Rx verified wrong at lens check</div>
+        <div style="color:var(--red)">✕ PD error &gt;2 mm</div>
+        <div style="color:var(--red)">✕ Seg height &gt;1 mm out</div>
+        <div style="color:var(--amber)">△ No adaptation at 6 weeks</div>
+        <div style="color:var(--amber)">△ Persistent diplopia</div>
+        <div style="color:var(--teal)">✓ Always verify before remakes</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Emergency re-evaluation</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;line-height:2;color:var(--text2)">
+        <div style="color:var(--red)">🔴 Diplopia — check Rx immediately</div>
+        <div style="color:var(--red)">🔴 Sudden vision loss — refer</div>
+        <div style="color:var(--amber)">🟡 Severe headache &gt;3 days</div>
+        <div style="color:var(--amber)">🟡 Nausea or dizziness persisting</div>
+        <div style="color:var(--teal)">🟢 All other — 2-week review</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ TAB CONTROL ══
+function setTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ══ DATA ══
+const symptoms = [
+  {
+    id:'blur-dist', category:'Blur', icon:'🔭',
+    name:'Blurry distance vision',
+    desc:'Distance zone unclear or narrow',
+    severity:'high',
+    causes:[
+      { priority:'high', title:'Fitting height too low',
+        steps:[
+          {t:'Re-measure pupil height in frame on patient\'s face. Fitting height should equal pupil height from lowest inner rim.', note:'Minimum: corridor length + 4 mm clearance'},
+          {t:'<strong>If FH &lt; minimum:</strong> Adjust frame height (nose pads) or recommend a deeper frame. Reorder lens with corrected FH.'},
+          {t:'Confirm patient is looking straight ahead — not chin-up — during measurement.'},
+        ]},
+      { priority:'high', title:'Incorrect PD — too wide or narrow',
+        steps:[
+          {t:'Verify monocular PDs. Remeasure with pupillometer. Check lab order form for errors.'},
+          {t:'<strong>If PD error &gt;1.5 mm:</strong> Reorder with correct monocular PDs.', note:'Prentice\'s rule: each mm of decentration × lens power = induced prism'},
+          {t:'Confirm lab supplied binocular PD was split correctly (not used as two equal halves).'},
+        ]},
+      { priority:'mid', title:'Rx transcription or dispensing error',
+        steps:[
+          {t:'Compare final lens power to written Rx using focimeter. Check sphere, cylinder, axis, add.'},
+          {t:'Verify vertex distance was accounted for if |Rx| &gt; 4.00 D.'},
+          {t:'<strong>If power error confirmed:</strong> Remake immediately. Document in patient record.'},
+        ]},
+      { priority:'low', title:'Normal early adaptation',
+        steps:[
+          {t:'First-time PAL wearers often experience narrow distance zone for 1–2 weeks.'},
+          {t:'Instruct patient to look through centre-top of lens for distance. Head position matters.'},
+          {t:'Review at 2 weeks — if unchanged, escalate to fitting check.'},
+        ]},
+    ]
+  },
+  {
+    id:'blur-near', category:'Blur', icon:'📖',
+    name:'Blurry near / reading vision',
+    desc:'Near zone too small or inaccessible',
+    severity:'high',
+    causes:[
+      { priority:'high', title:'Fitting / seg height too high',
+        steps:[
+          {t:'Remeasure fitting height. Near zone access requires pupil to align with near reading point — typically 12–16 mm below fitting point.'},
+          {t:'<strong>If FH &gt; B − 6 mm:</strong> Frame B is too shallow. Recommend a deeper frame or lower fitting height.'},
+          {t:'Check patient\'s reading posture — are they tilting head back (chin-up) to find near?'},
+        ]},
+      { priority:'high', title:'Insufficient add power',
+        steps:[
+          {t:'Check near visual acuity with current Rx. If inadequate, over-refract at near.'},
+          {t:'<strong>If add underpowered:</strong> Reorder with correct add. For presbyopes &gt;60, consider +0.25 D higher add.'},
+          {t:'Verify lab supplied correct add — check lens with focimeter at near point.'},
+        ]},
+      { priority:'mid', title:'Short corridor — near zone too low',
+        steps:[
+          {t:'Short corridor lenses place near zone ~10–12 mm below fitting point. If FH is low, near zone may fall below rim.'},
+          {t:'Consider changing to standard or long corridor design with higher FH.', note:'Long corridor: near zone 16–18 mm below fitting point'},
+          {t:'Check frame B is adequate: minimum B = FH + near zone depth + 4 mm rim clearance.'},
+        ]},
+      { priority:'low', title:'Incorrect near reading posture',
+        steps:[
+          {t:'Patient may be looking straight through mid-corridor for near instead of lowering gaze.'},
+          {t:'Demonstrate correct head position: chin slightly down, gaze lowered, material 35–40 cm.'},
+          {t:'Tipping reading material away from patient (increasing reading distance angle) widens near zone access.'},
+        ]},
+    ]
+  },
+  {
+    id:'swim', category:'Distortion', icon:'🌊',
+    name:'Peripheral swim / sway',
+    desc:'Moving or wobbly vision in periphery',
+    severity:'mid',
+    causes:[
+      { priority:'mid', title:'Normal adaptation response — high add',
+        steps:[
+          {t:'Peripheral swim is normal in PAL wearers, especially with add &gt;1.50 D or first-time wearers.'},
+          {t:'Counsel patient: full-time wear for 2 weeks. The brain adapts by suppressing peripheral aberrations.'},
+          {t:'Avoid switching between old and new glasses — slows adaptation significantly.'},
+        ]},
+      { priority:'mid', title:'Soft design lens with high add',
+        steps:[
+          {t:'Soft design PALs distribute distortion across wider peripheral area — more swim, softer boundaries.'},
+          {t:'<strong>If patient unable to adapt:</strong> Consider changing to a harder design for cleaner zones.', note:'Trade-off: harder design = narrower but clearer zones'},
+          {t:'Freeform / customised lenses often reduce swim by optimising for individual parameters.'},
+        ]},
+      { priority:'high', title:'Incorrect pantoscopic tilt or wrap',
+        steps:[
+          {t:'Check frame pantoscopic tilt: ideal 8–12°. Incorrect tilt shifts the optical axis and alters corridor alignment.'},
+          {t:'Check wrap angle: should not exceed 5° for PAL. Higher wrap degrades peripheral performance.'},
+          {t:'Adjust frame. If not adjustable, specify corrected parameters for freeform remake.'},
+        ]},
+    ]
+  },
+  {
+    id:'headache', category:'Discomfort', icon:'🤕',
+    name:'Headache / eye strain',
+    desc:'Frontal, temporal, or orbital discomfort',
+    severity:'high',
+    causes:[
+      { priority:'high', title:'PD error inducing unwanted prism',
+        steps:[
+          {t:'Remeasure monocular PDs. Prentice\'s rule: a 2 mm PD error with +4.00 D lens = 0.8Δ induced prism.'},
+          {t:'Check binocular PD symmetry. Asymmetric PDs cause horizontal prism imbalance.'},
+          {t:'<strong>If PD error confirmed:</strong> Reorder immediately with correct monocular PDs.'},
+        ]},
+      { priority:'high', title:'Sphere or cylinder power error',
+        steps:[
+          {t:'Verify lenses with focimeter. Compare to written Rx. Check axis accuracy to ±2°.'},
+          {t:'Check vertex distance — high power Rx (&gt;±4D) requires vertex compensation.'},
+          {t:'<strong>If error found:</strong> Remake. Document root cause (transcription vs. lab error).'},
+        ]},
+      { priority:'mid', title:'Over-accommodation at near (add too low)',
+        steps:[
+          {t:'Under-powered add forces excess accommodation — causes frontal headache and eyestrain after near tasks.'},
+          {t:'Trial with +0.25 D higher add to confirm. If improved, reorder.'},
+          {t:'Consider occupational lens if patient has predominantly near/intermediate demands.'},
+        ]},
+      { priority:'low', title:'Vergence fatigue — new prescription',
+        steps:[
+          {t:'New Rx, especially increased plus or changed axis, requires vergence system adaptation.'},
+          {t:'Reassure patient — typically resolves in 1–2 weeks with full-time wear.'},
+          {t:'If headache persists beyond 3 weeks, re-examine binocular vision status.'},
+        ]},
+    ]
+  },
+  {
+    id:'narrow', category:'Zone Issues', icon:'⏸',
+    name:'Corridor too narrow',
+    desc:'Intermediate zone unusable or very restricted',
+    severity:'mid',
+    causes:[
+      { priority:'high', title:'Short corridor in deep-set frame',
+        steps:[
+          {t:'Short corridor PALs (10–12 mm) produce narrow intermediate zones. Check if short corridor was specified appropriately.'},
+          {t:'<strong>Reorder with standard/long corridor</strong> if frame B allows (≥35 mm for standard, ≥40 mm for long).'},
+          {t:'Verify fitting height is sufficient — minimum 18 mm for medium corridor, 22 mm for long.'},
+        ]},
+      { priority:'mid', title:'Hard design — narrow inherent corridor',
+        steps:[
+          {t:'Hard design lenses inherently have narrower intermediate zones but cleaner distance/near zones.'},
+          {t:'Switch to a soft or customised freeform design for wider usable intermediate.'},
+          {t:'Consider occupational / office lens if intermediate is the primary visual demand.'},
+        ]},
+      { priority:'mid', title:'Patient head posture — not moving head',
+        steps:[
+          {t:'Many patients look sideways with only their eyes, missing the corridor.'},
+          {t:'Demonstrate: point chin at the target, then adjust gaze. This keeps pupil in the corridor.'},
+          {t:'Have patient practise finding corridor with index finger pointing down the visual axis.'},
+        ]},
+    ]
+  },
+  {
+    id:'diplopia', category:'Urgent', icon:'👁',
+    name:'Double vision (diplopia)',
+    desc:'Two separate images — urgent evaluation required',
+    severity:'urgent',
+    causes:[
+      { priority:'high', title:'Axis transposition error',
+        steps:[
+          {t:'<strong>URGENT:</strong> Verify lens axis immediately with focimeter. Compare to Rx. Even 5° error with high cylinder causes diplopia.'},
+          {t:'Check if plus/minus cylinder notation was incorrectly transposed during dispensing.'},
+          {t:'Remake immediately if error confirmed. Do not discharge patient with current lenses.'},
+        ]},
+      { priority:'high', title:'Unexpected vertical prism imbalance',
+        steps:[
+          {t:'Measure vertical prism at reading position using neutralising prism or focimeter.'},
+          {t:'Fitting height asymmetry &gt;1.5 mm in high add lenses can induce vertical prism. Check both eyes FH.'},
+          {t:'<strong>If prism &gt;0.75Δ vertical:</strong> Consider slab-off or reorder with compensating prism.'},
+        ]},
+      { priority:'mid', title:'Patient with pre-existing binocular vision issue',
+        steps:[
+          {t:'Check patient history for decompensating heterophoria, convergence insufficiency, or prior strabismus.'},
+          {t:'Refer for binocular vision assessment if clinical history suggests pre-existing condition.'},
+          {t:'Temporary stick-on prism (Fresnel) to stabilise while investigating.'},
+        ]},
+    ]
+  },
+  {
+    id:'intermediate', category:'Zone Issues', icon:'💻',
+    name:'Poor intermediate vision',
+    desc:'Computer / arm-length tasks unclear',
+    severity:'mid',
+    causes:[
+      { priority:'high', title:'Fitting height too low — corridor not aligned',
+        steps:[
+          {t:'Intermediate zone lies 4–8 mm below the fitting point. If FH is low, intermediate is cut off by the rim.'},
+          {t:'Re-measure and correct fitting height. Minimum FH for adequate intermediate = corridor length + 6 mm.'},
+          {t:'Consider raising frame on face (nose pads) to increase effective fitting height.'},
+        ]},
+      { priority:'mid', title:'Short corridor design',
+        steps:[
+          {t:'Short corridor PALs compress the intermediate zone to 3–5 mm. Insufficient for sustained computer use.'},
+          {t:'Reorder with standard or long corridor design if frame allows.', note:'For dedicated computer users, consider office/occupational PAL'},
+          {t:'Specify working distance (e.g., 60–80 cm) to lab for customised freeform intermediate.'},
+        ]},
+      { priority:'low', title:'Incorrect working distance assumption',
+        steps:[
+          {t:'Standard PAL intermediate is optimised for ~60–70 cm. If patient\'s monitor is further (90+ cm), intermediate may be underperforming.'},
+          {t:'Trial +0.25 D add at intermediate distance. If improved, adjust add or specify working distance.'},
+          {t:'Reposition monitor closer, or consider a second pair of occupational lenses.'},
+        ]},
+    ]
+  },
+  {
+    id:'posture', category:'Discomfort', icon:'🧍',
+    name:'Neck / postural discomfort',
+    desc:'Neck pain or unnatural head position',
+    severity:'mid',
+    causes:[
+      { priority:'high', title:'Fitting height too high — patient chin-down to see',
+        steps:[
+          {t:'If distance zone is too high, patients adopt a chin-down posture to avoid the intermediate blur.'},
+          {t:'Check fitting height. If &gt;B − 6 mm, lower by adjusting frame or remeasuring.'},
+          {t:'Observe patient while wearing glasses: chin elevation or depression indicates misalignment.'},
+        ]},
+      { priority:'mid', title:'Wrong corridor length for lifestyle',
+        steps:[
+          {t:'Long-corridor PALs require a more downward gaze for near, causing neck flexion in desk workers.'},
+          {t:'For office/computer users, consider shorter corridor or occupational lens with higher intermediate zone.'},
+          {t:'Discuss lifestyle with patient. The corridor length should match their primary visual demand distance.'},
+        ]},
+    ]
+  },
+];
+
+const categories = [...new Set(symptoms.map(s => s.category))];
+
+// ══ WIZARD DATA ══
+const wizTree = {
+  q: 'Where is the problem mainly occurring?',
+  opts: [
+    { icon:'🔭', text:'Distance / driving', next: {
+      q: 'When did it start?',
+      opts:[
+        { icon:'📅', text:'From day 1 (new lenses)', next:{ result:'blur-dist' }},
+        { icon:'📅', text:'After adjustment / remake', next:{ result:'blur-dist' }},
+        { icon:'⏳', text:'Gradually getting worse', next:{ result:'blur-dist' }},
+      ]
+    }},
+    { icon:'📖', text:'Near / reading', next: {
+      q: 'Is the near zone hard to find, or just blurry?',
+      opts:[
+        { icon:'🔍', text:'Hard to find / too small', next:{ result:'narrow' }},
+        { icon:'🌫', text:'Blurry even when I find it', next:{ result:'blur-near' }},
+        { icon:'🙈', text:'Both issues', next:{ result:'blur-near' }},
+      ]
+    }},
+    { icon:'💻', text:'Computer / mid-distance', next: { result:'intermediate' }},
+    { icon:'🌊', text:'Swimming / wobbly periphery', next: {
+      q: 'How long have you had these lenses?',
+      opts:[
+        { icon:'🆕', text:'Less than 2 weeks', next:{ result:'swim' }},
+        { icon:'📆', text:'2–6 weeks', next:{ result:'swim' }},
+        { icon:'📆', text:'More than 6 weeks', next:{ result:'swim' }},
+      ]
+    }},
+    { icon:'🤕', text:'Headache or eye strain', next:{ result:'headache' }},
+    { icon:'👁', text:'Double vision', next:{ result:'diplopia' }},
+    { icon:'🧍', text:'Neck / posture issues', next:{ result:'posture' }},
+  ]
+};
+
+// ══ WIZARD ══
+let wizPath = [];
+let wizCurrent = wizTree;
+
+function wizRender() {
+  const wrap = document.getElementById('wiz-container');
+  let html = '';
+
+  // Breadcrumb
+  if (wizPath.length > 0) {
+    html += '<div class="wiz-breadcrumb">';
+    html += '<span class="crumb">Start</span>';
+    wizPath.forEach((p, i) => {
+      html += '<span class="crumb-arrow">›</span>';
+      html += `<span class="crumb">${p}</span>`;
+    });
+    html += '</div>';
+  }
+
+  if (wizCurrent.result) {
+    // Show result
+    const sym = symptoms.find(s => s.id === wizCurrent.result);
+    if (sym) {
+      html += `<div class="wiz-result">
+        <div style="font-size:28px;margin-bottom:8px">${sym.icon}</div>
+        <div class="wiz-result-title">${sym.name}</div>
+        <div class="wiz-result-body">Identified complaint: <strong style="color:var(--text)">${sym.desc}</strong><br><br>
+        Below are the most likely causes in order of priority. Work through each systematically.</div>
+        <div class="wiz-result-actions">
+          <span class="action-tag at-check">✓ Verify measurements</span>
+          <span class="action-tag at-adjust">△ Adjust / refit</span>
+          <span class="action-tag at-counsel">💬 Counsel patient</span>
+          ${sym.severity==='urgent'?'<span class="action-tag at-remake">🔴 Urgent — check now</span>':''}
+        </div>
+      </div>`;
+      html += `<div style="margin-top:20px">`;
+      sym.causes.forEach((cause, ci) => {
+        const priBadge = cause.priority==='high' ? 'pri-high' : cause.priority==='mid' ? 'pri-mid' : 'pri-low';
+        const priLabel = cause.priority==='high' ? 'Check first' : cause.priority==='mid' ? 'Check second' : 'If above clear';
+        html += `<div class="cause-card ${ci===0?'open':''}">
+          <div class="cause-header" onclick="toggleCause(this)">
+            <div class="cause-left">
+              <span class="cause-priority ${priBadge}">${priLabel}</span>
+              <span class="cause-title">${cause.title}</span>
+            </div>
+            <span class="cause-expand">+</span>
+          </div>
+          <div class="cause-body">`;
+        cause.steps.forEach((step, si) => {
+          html += `<div class="solution-step">
+            <div class="step-num">${si+1}</div>
+            <div class="step-text">${step.t}${step.note?`<br><span class="step-note">ℹ ${step.note}</span>`:''}
+            </div></div>`;
+        });
+        html += `</div></div>`;
+      });
+      html += `</div>`;
+    }
+  } else {
+    // Show question
+    html += `<div class="wizard-wrap">
+      <div class="wizard-question">${wizCurrent.q}</div>
+      <div class="wizard-options">`;
+    wizCurrent.opts.forEach(opt => {
+      html += `<button class="wiz-btn" onclick="wizChoose('${opt.text}', ${JSON.stringify(opt.next).replace(/"/g,'&quot;')})">
+        <span class="wiz-btn-icon">${opt.icon}</span>
+        <span class="wiz-btn-text">${opt.text}</span>
+      </button>`;
+    });
+    html += `</div></div>`;
+  }
+
+  wrap.innerHTML = html;
+}
+
+function wizChoose(label, next) {
+  wizPath.push(label);
+  wizCurrent = next;
+  wizRender();
+}
+
+function wizReset() {
+  wizPath = [];
+  wizCurrent = wizTree;
+  wizRender();
+}
+
+function toggleCause(header) {
+  const card = header.closest('.cause-card');
+  card.classList.toggle('open');
+}
+
+// ══ LIBRARY ══
+let activeFilter = 'All';
+
+function buildLibrary() {
+  const bar = document.getElementById('filter-bar');
+  const tagData = ['All', ...categories];
+  bar.innerHTML = tagData.map(t =>
+    `<div class="filter-tag ${t==='All'?'active':''}" onclick="filterLibrary('${t}',this)">${t}</div>`
+  ).join('');
+
+  renderLibrary();
+}
+
+function filterLibrary(cat, el) {
+  activeFilter = cat;
+  document.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderLibrary();
+}
+
+function renderLibrary() {
+  const wrap = document.getElementById('library-content');
+  const filtered = activeFilter === 'All' ? symptoms : symptoms.filter(s => s.category === activeFilter);
+  let html = '';
+  filtered.forEach(sym => {
+    const severityBadge = sym.severity==='urgent' ? 'bdg-red' : sym.severity==='high' ? 'bdg-amber' : 'bdg-teal';
+    const severityLabel = sym.severity==='urgent' ? 'Urgent' : sym.severity==='high' ? 'High priority' : 'Monitor';
+    html += `<div style="margin-bottom:20px">
+      <div class="tree-header">
+        <div class="tree-header-icon" style="background:var(--bg3);border:1px solid var(--line)">${sym.icon}</div>
+        <div>
+          <div class="tree-header-text">${sym.name} <span class="bdg ${severityBadge}" style="margin-left:8px">${severityLabel}</span></div>
+          <div class="tree-header-sub">${sym.category} · ${sym.desc}</div>
+        </div>
+      </div>`;
+    sym.causes.forEach((cause, ci) => {
+      const priBadge = cause.priority==='high' ? 'pri-high' : cause.priority==='mid' ? 'pri-mid' : 'pri-low';
+      const priLabel = cause.priority==='high' ? 'Check first' : cause.priority==='mid' ? 'Check second' : 'If above clear';
+      html += `<div class="cause-card">
+        <div class="cause-header" onclick="toggleCause(this)">
+          <div class="cause-left">
+            <span class="cause-priority ${priBadge}">${priLabel}</span>
+            <span class="cause-title">${cause.title}</span>
+          </div>
+          <span class="cause-expand">+</span>
+        </div>
+        <div class="cause-body">`;
+      cause.steps.forEach((step, si) => {
+        html += `<div class="solution-step">
+          <div class="step-num">${si+1}</div>
+          <div class="step-text">${step.t}${step.note?`<br><span class="step-note">ℹ ${step.note}</span>`:''}
+          </div></div>`;
+      });
+      html += `</div></div>`;
+    });
+    html += `</div><div class="divider"></div>`;
+  });
+  wrap.innerHTML = html;
+}
+
+// ══ RCA PANEL ══
+const rcaChecks = [
+  'Sphere power verified at distance with focimeter',
+  'Cylinder power and axis verified',
+  'Add power verified at near point',
+  'Prism (if prescribed) verified',
+  'Rx matches prescription signed by optometrist',
+  'Vertex distance accounted for (&gt;±4.00 D)',
+];
+const rcaDispChecks = [
+  'Monocular PD measured and recorded',
+  'Fitting height measured in frame on patient',
+  'Seg height marked and lab order checked',
+  'Corridor length specified on order form',
+  'Pantoscopic tilt and wrap measured',
+  'Lens design matches lifestyle requirements',
+];
+const rcaErrors = [
+  { err:'FH too low', primary:'Blurry distance', secondary:'Narrow corridor', action:'<span class="bdg bdg-amber">Refit / reorder</span>' },
+  { err:'FH too high', primary:'Blurry near / no near zone', secondary:'Postural strain', action:'<span class="bdg bdg-amber">Refit / reorder</span>' },
+  { err:'PD too wide', primary:'Headache, base-in prism effect', secondary:'Distance blur', action:'<span class="bdg bdg-red">Remake</span>' },
+  { err:'PD too narrow', primary:'Headache, base-out prism', secondary:'Convergence strain', action:'<span class="bdg bdg-red">Remake</span>' },
+  { err:'Axis error &gt;5°', primary:'Diplopia / cylinder blur', secondary:'Headache', action:'<span class="bdg bdg-red">Urgent remake</span>' },
+  { err:'Add too low', primary:'Blurry near', secondary:'Over-accommodation headache', action:'<span class="bdg bdg-amber">Reorder add</span>' },
+  { err:'Add too high', primary:'Narrow distance zone, swim', secondary:'Postural strain', action:'<span class="bdg bdg-amber">Reorder add</span>' },
+  { err:'Short corridor / small frame', primary:'Narrow intermediate', secondary:'Poor near access', action:'<span class="bdg bdg-gold">Redesign</span>' },
+  { err:'Wrong design (hard vs soft)', primary:'Swim or narrow zones', secondary:'Adaptation difficulty', action:'<span class="bdg bdg-gold">Change design</span>' },
+  { err:'Incorrect pantoscopic tilt', primary:'Swim, corridor misalign', secondary:'Postural neck pain', action:'<span class="bdg bdg-teal">Adjust frame</span>' },
+];
+const remakeGuide = [
+  { condition:'Rx error confirmed by focimeter', action:'Remake', urgency:'red' },
+  { condition:'PD error &gt;2 mm', action:'Remake', urgency:'red' },
+  { condition:'Diplopia with verified axis error', action:'Remake immediately', urgency:'red' },
+  { condition:'FH error &gt;1.5 mm', action:'Reorder corrected FH', urgency:'amber' },
+  { condition:'No adaptation after 6 weeks with correct parameters', action:'Change design/corridor', urgency:'amber' },
+  { condition:'Patient preference only (no measurable error)', action:'Discuss adaptation; reorder if distress', urgency:'gold' },
+  { condition:'All parameters correct, adapting normally', action:'Continue — review at 4 weeks', urgency:'teal' },
+];
+
+function buildRCA() {
+  const rc = document.getElementById('rca-checks');
+  if (rc) rc.innerHTML = rcaChecks.map((c,i) =>
+    `<label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace;line-height:1.5">
+      <input type="checkbox" style="width:14px;height:14px;margin-top:1px;accent-color:var(--amber);flex-shrink:0">
+      <span>${c}</span>
+    </label>`
+  ).join('');
+
+  const rd = document.getElementById('rca-disp-checks');
+  if (rd) rd.innerHTML = rcaDispChecks.map((c,i) =>
+    `<label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace;line-height:1.5">
+      <input type="checkbox" style="width:14px;height:14px;margin-top:1px;accent-color:var(--teal);flex-shrink:0">
+      <span>${c}</span>
+    </label>`
+  ).join('');
+
+  const rt = document.getElementById('rca-table');
+  if (rt) rt.innerHTML = rcaErrors.map(r =>
+    `<tr><td class="strong">${r.err}</td><td>${r.primary}</td><td>${r.secondary}</td><td>${r.action}</td></tr>`
+  ).join('');
+
+  const rg = document.getElementById('remake-guide');
+  if (rg) rg.innerHTML = remakeGuide.map(r =>
+    `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text2);flex:1">${r.condition}</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <span class="bdg bdg-${r.urgency==='red'?'red':r.urgency==='amber'?'amber':r.urgency==='gold'?'gold':'teal'}">${r.action}</span>
+      </div>
+    </div>`
+  ).join('');
+}
+
+// ══ INIT ══
+window.addEventListener('load', () => {
+  wizRender();
+  buildLibrary();
+  buildRCA();
+});
+</script>
+</body>
+</html>
